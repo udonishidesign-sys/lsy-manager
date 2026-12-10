@@ -492,8 +492,6 @@ export default function ReportPdfDocument({
   complianceRecords = [],
   requiresVehicleCheck,
 }: Props) {
-  const isShein = projectName === "SHEIN";
-
   return (
     <Document
       title={`運行日報_${date}`}
@@ -516,139 +514,119 @@ export default function ReportPdfDocument({
           </View>
         </View>
 
-        {isShein ? (
-          <View style={styles.section}>
-            <SectionTitle>運行記録</SectionTitle>
-            <View style={styles.table}>
-              <View style={styles.tableRow}>
-                <TableCell
-                  label="案件名"
-                  value={projectName}
-                  labelWidth="22%"
-                  valueWidth="78%"
-                />
-              </View>
+        <View style={styles.section}>
+          <SectionTitle>運行記録</SectionTitle>
+          <View style={styles.table}>
+            <View style={styles.tableRow}>
+              <TableCell label="案件名" value={projectName} />
+              <TableCell label="配送エリア" value={report?.delivery_area} />
+            </View>
+            <View style={styles.tableRow}>
+              <TableCell
+                label="業務開始時間"
+                value={
+                  report?.start_time
+                    ? `${displayTime(report.start_time)}`
+                    : null
+                }
+              />
+              <TableCell
+                label="業務終了時間"
+                value={
+                  report?.end_time ? `${displayTime(report.end_time)}` : null
+                }
+              />
+            </View>
+            <View style={styles.tableRow}>
+              <TableCell
+                label="休憩開始時刻"
+                value={displayTime(report?.break_start)}
+              />
+              <TableCell
+                label="休憩終了時刻"
+                value={displayTime(report?.break_end)}
+              />
+            </View>
+            <View style={styles.tableRow}>
+              <TableCell label="出発場所" value={report?.start_location} />
+              <TableCell label="帰着場所" value={report?.end_location} />
             </View>
           </View>
-        ) : (
-          <>
-            <View style={styles.section}>
-              <SectionTitle>運行記録</SectionTitle>
-              <View style={styles.table}>
-                <View style={styles.tableRow}>
-                  <TableCell label="案件名" value={projectName} />
-                  <TableCell label="配送エリア" value={report?.delivery_area} />
-                </View>
-                <View style={styles.tableRow}>
-                  <TableCell
-                    label="業務開始時間"
-                    value={
-                      report?.start_time
-                        ? `${displayTime(report.start_time)}`
-                        : null
-                    }
-                  />
-                  <TableCell
-                    label="業務終了時間"
-                    value={
-                      report?.end_time
-                        ? `${displayTime(report.end_time)}`
-                        : null
-                    }
-                  />
-                </View>
-                <View style={styles.tableRow}>
-                  <TableCell
-                    label="休憩開始時刻"
-                    value={displayTime(report?.break_start)}
-                  />
-                  <TableCell
-                    label="休憩終了時刻"
-                    value={displayTime(report?.break_end)}
-                  />
-                </View>
-                <View style={styles.tableRow}>
-                  <TableCell label="出発場所" value={report?.start_location} />
-                  <TableCell label="帰着場所" value={report?.end_location} />
-                </View>
-              </View>
-            </View>
+        </View>
 
-            <View style={styles.section}>
-              <SectionTitle>走行記録</SectionTitle>
-              <View style={styles.table}>
-                <View style={styles.tableRow}>
-                  <TableCell
-                    label="出庫メーター"
-                    value={
-                      report?.odometer_start == null
-                        ? null
-                        : `${report.odometer_start} km`
-                    }
-                  />
-                  <TableCell
-                    label="帰庫メーター"
-                    value={
-                      report?.odometer_end == null
-                        ? null
-                        : `${report.odometer_end} km`
-                    }
-                  />
-                </View>
-                <View style={styles.tableRow}>
-                  <TableCell
-                    label="走行距離"
-                    value={mileage === null ? null : `${mileage} km`}
-                    labelWidth="22%"
-                    valueWidth="78%"
-                  />
-                </View>
-              </View>
+        <View style={styles.section}>
+          <SectionTitle>走行記録</SectionTitle>
+          <View style={styles.table}>
+            <View style={styles.tableRow}>
+              <TableCell
+                label="出庫メーター"
+                value={
+                  report?.odometer_start == null
+                    ? null
+                    : `${report.odometer_start} km`
+                }
+              />
+              <TableCell
+                label="帰庫メーター"
+                value={
+                  report?.odometer_end == null
+                    ? null
+                    : `${report.odometer_end} km`
+                }
+              />
             </View>
-
-            {report?.work_status === "欠勤" && (
-              <View style={styles.section}>
-                <SectionTitle>欠勤記録</SectionTitle>
-                <View style={styles.table}>
-                  <FullTableRow
-                    label="欠勤理由"
-                    value={display(report.absence_reason)}
-                    labelWidth="22%"
-                    valueWidth="78%"
-                  />
-                </View>
-              </View>
-            )}
-
-            <View style={styles.section}>
-              <SectionTitle>法定記録・追加記録</SectionTitle>
-              <View style={styles.table}>
-                {complianceRecords.map(([label, value]) => {
-                  const list = records(value);
-                  return (
-                    <FullTableRow
-                      key={label}
-                      label={label}
-                      value={list.length > 0 ? list.join("\n") : "未入力"}
-                    />
-                  );
-                })}
-              </View>
+            <View style={styles.tableRow}>
+              <TableCell
+                label="走行距離"
+                value={mileage === null ? null : `${mileage} km`}
+                labelWidth="22%"
+                valueWidth="78%"
+              />
             </View>
+          </View>
+        </View>
 
-            <View style={styles.section} wrap={false}>
-              <SectionTitle>備考</SectionTitle>
-              <View style={styles.note}>
-                <Text style={styles.noteText}>{display(report?.note)}</Text>
-              </View>
+        {report?.work_status === "欠勤" && (
+          <View style={styles.section}>
+            <SectionTitle>欠勤記録</SectionTitle>
+            <View style={styles.table}>
+              <FullTableRow
+                label="欠勤理由"
+                value={display(report.absence_reason)}
+                labelWidth="22%"
+                valueWidth="78%"
+              />
             </View>
-          </>
+          </View>
         )}
+
+        <View style={styles.section}>
+          <SectionTitle>法定記録・追加記録</SectionTitle>
+          <View style={styles.table}>
+            {complianceRecords.map(([label, value]) => {
+              const list = records(value);
+              return (
+                <FullTableRow
+                  key={label}
+                  label={label}
+                  value={list.length > 0 ? list.join("\n") : "未入力"}
+                />
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section} wrap={false}>
+          <SectionTitle>備考</SectionTitle>
+          <View style={styles.note}>
+            <Text style={styles.noteText}>{display(report?.note)}</Text>
+          </View>
+        </View>
 
         <Footer />
       </Page>
 
-      {/* 2ページ目：点検・写真（SHEIN以外） */}
+      {/* 2ページ目：点検・写真 */}
       {requiresVehicleCheck && (
         <Page size="A4" style={styles.page} wrap>
           <View style={styles.page2Header}>
@@ -680,14 +658,6 @@ export default function ReportPdfDocument({
                   value={
                     check?.alcohol_check_image_url
                       ? { uri: check.alcohol_check_image_url }
-                      : null
-                  }
-                />
-                <TableCell
-                  label="体温チェック写真"
-                  value={
-                    check?.temperature_check_image_url
-                      ? { uri: check.temperature_check_image_url }
                       : null
                   }
                 />

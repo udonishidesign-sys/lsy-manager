@@ -176,7 +176,6 @@ export default function ReportHistoryPage() {
                 const projectName =
                   projects.find((p) => p.id === Number(r.project_id))?.name ??
                   "案件未設定";
-                const isShein = projectName === "SHEIN";
                 const inspectionDone = checkedDates.has(r.report_date);
                 return (
                   <Card key={r.id}>
@@ -205,13 +204,12 @@ export default function ReportHistoryPage() {
                         <StatusBadge status={r.work_status} />
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                        {!isShein && (
-                          <span
-                            className={`rounded-full px-2.5 py-1 ${inspectionDone ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}
-                          >
-                            点検：{inspectionDone ? "保存済み" : "未入力"}
-                          </span>
-                        )}
+                        <span
+                          className={`rounded-full px-2.5 py-1 ${inspectionDone ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}
+                        >
+                          点検：{inspectionDone ? "保存済み" : "未入力"}
+                        </span>
+
                         <span className="rounded-full bg-sky-100 px-2.5 py-1 text-slate-600">
                           日報：保存済み
                         </span>

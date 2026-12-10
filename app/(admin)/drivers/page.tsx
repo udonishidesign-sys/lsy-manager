@@ -257,9 +257,9 @@ export default function Home() {
                 return (
                   <div
                     key={driver.id}
-                    className="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                    className="border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                   >
-                    <div className="min-w-0 space-y-3">
+                    <div className="min-w-0 space-y-2">
                       <div className="flex items-center gap-3 flex-wrap">
                         <StatusBadge status={driver.status} />
                         <p className="font-bold text-slate-800 text-base">
@@ -268,25 +268,28 @@ export default function Home() {
                       </div>
 
                       <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-sm text-slate-500">
-                          <Package size={15} className="shrink-0" />
-                          <span>担当案件</span>
-                        </div>
-
-                        {driverProjectNames.length === 0 ? (
-                          <p className="text-sm text-slate-500 pl-6">未設定</p>
-                        ) : (
-                          <div className="flex flex-wrap gap-2 pl-6">
-                            {driverProjectNames.map((projectName, index) => (
-                              <span
-                                key={`${driver.id}-${index}`}
-                                className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
-                              >
-                                {projectName}
-                              </span>
-                            ))}
+                        <div className="flex flex-col items-left gap-0.5 text-sm text-slate-500 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-0.5">
+                            <Package size={15} className="shrink-0" />
+                            <span>担当案件</span>
                           </div>
-                        )}
+                          {driverProjectNames.length === 0 ? (
+                            <p className="text-sm text-slate-500 pl-4">
+                              未設定
+                            </p>
+                          ) : (
+                            <div className="flex flex-wrap gap-2 pl-0 sm:pl-2">
+                              {driverProjectNames.map((projectName, index) => (
+                                <span
+                                  key={`${driver.id}-${index}`}
+                                  className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
+                                >
+                                  {projectName}
+                                </span>
+                              ))}
+                            </div>
+                          )}{" "}
+                        </div>
                       </div>
                     </div>
 
