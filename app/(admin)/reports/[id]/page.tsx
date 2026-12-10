@@ -409,7 +409,7 @@ export default function AdminReportDetailPage() {
         </Section>
 
         {/* 出勤時のみ表示 */}
-        {!isAbsent && !isShein && (
+        {!isAbsent && (
           <>
             <Section title="走行情報" icon={<Van size={20} />}>
               <InfoRow
@@ -528,15 +528,13 @@ export default function AdminReportDetailPage() {
         )}
 
         {/* 備考：SHEIN以外 */}
-        {!isShein && (
-          <Section title="備考" icon={<FileText size={20} />}>
-            <div className="py-3">
-              <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">
-                {report.note || "記載なし"}
-              </p>
-            </div>
-          </Section>
-        )}
+        <Section title="備考" icon={<FileText size={20} />}>
+          <div className="py-3">
+            <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">
+              {report.note || "記載なし"}
+            </p>
+          </div>
+        </Section>
 
         {/* Amazonなど、車両点検が必要な案件のみ */}
         {requiresVehicleCheck && (

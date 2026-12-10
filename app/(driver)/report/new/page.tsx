@@ -534,19 +534,19 @@ export default function ReportNewPage() {
     }
 
     if (workStatus === "出勤") {
-      if (!isShein && !plateNumber.trim()) {
+      if (!plateNumber.trim()) {
         alert("車両ナンバーが未登録です。管理者に登録を依頼してください。");
         return;
       }
-      if (!isShein && (odometerStart === "" || odometerEnd === "")) {
+      if (odometerStart === "" || odometerEnd === "") {
         alert("出庫メーターと帰庫メーターを入力してください。");
         return;
       }
-      if (!isShein && Number(odometerEnd) < Number(odometerStart)) {
+      if (Number(odometerEnd) < Number(odometerStart)) {
         alert("帰庫メーターは出庫メーター以上の値を入力してください。");
         return;
       }
-      if (!isShein && (!startTime || !endTime)) {
+      if (!startTime || !endTime) {
         alert("業務開始時刻と業務終了時刻を入力してください。");
         return;
       }
@@ -758,10 +758,12 @@ export default function ReportNewPage() {
     !!workStatus &&
     (workStatus !== "欠勤" || !!absenceReason) &&
     (workStatus !== "出勤" ||
-      ((isShein || !!plateNumber.trim()) &&
-        (isShein || (odometerStart !== "" && odometerEnd !== "")) &&
-        (isShein || Number(odometerEnd) >= Number(odometerStart)) &&
-        (isShein || (!!startTime && !!endTime)) &&
+      (!!plateNumber.trim() &&
+        odometerStart !== "" &&
+        odometerEnd !== "" &&
+        Number(odometerEnd) >= Number(odometerStart) &&
+        !!startTime &&
+        !!endTime &&
         (!(breakStart || breakEnd) || !!breakSleepRecords.trim()) &&
         deliveryCount !== "")) &&
     !submittedAt &&
@@ -1024,7 +1026,7 @@ export default function ReportNewPage() {
             </div>
           )}
         </Card>
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <>
             {/* 走行情報 */}
             <Card>
@@ -1083,7 +1085,7 @@ export default function ReportNewPage() {
             </Card>
           </>
         )}
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <Card>
             <FormSection icon={<Clock size={24} />} title="勤務時間" />
             <CustomTimeSelect
@@ -1111,7 +1113,7 @@ export default function ReportNewPage() {
           </Card>
         )}
 
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <Card>
             <FormSection icon={<Clock size={24} />} title="法定運行記録" />
             <p className="mb-5 text-xs text-mist-500">
@@ -1201,7 +1203,7 @@ export default function ReportNewPage() {
           </Card>
         )}
 
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <Card>
             <FormSection
               icon={<Clock size={24} />}
@@ -1270,18 +1272,17 @@ export default function ReportNewPage() {
                 suffix="件"
                 onChange={(e) => setDeliveryCount(e.target.value)}
               />
-              {!isShein && (
+              {!isShein && !isCSOSakaTech && (
                 <>
-                  {!isCSOSakaTech && (
-                    <Input
-                      label="不在持ち帰り件数"
-                      type="number"
-                      value={returnedDeliveryCount}
-                      suffix="件"
-                      onChange={(e) => setReturnedDeliveryCount(e.target.value)}
-                      className="!border-mist-200 !bg-mist-50 focus:!border-teal-500 focus:!ring-2 focus:!ring-teal-100"
-                    />
-                  )}
+                  <Input
+                    label="不在持ち帰り件数"
+                    type="number"
+                    value={returnedDeliveryCount}
+                    suffix="件"
+                    onChange={(e) => setReturnedDeliveryCount(e.target.value)}
+                    className="!border-mist-200 !bg-mist-50 focus:!border-teal-500 focus:!ring-2 focus:!ring-teal-100"
+                  />
+
                   <Input
                     label="伝票枚数"
                     type="number"
@@ -1296,21 +1297,19 @@ export default function ReportNewPage() {
           </>
         )}
 
-        {!isShein && (
-          <Card>
-            {/* 備考 */}
-            <div>
-              <label className="block text-sm text-mist-500 mb-1">備考</label>
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={4}
-                className="w-full rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-mist-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-                placeholder="自由記入"
-              />
-            </div>
-          </Card>
-        )}
+        <Card>
+          {/* 備考 */}
+          <div>
+            <label className="block text-sm text-mist-500 mb-1">備考</label>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={4}
+              className="w-full rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-mist-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              placeholder="自由記入"
+            />
+          </div>
+        </Card>
 
         <div className="fixed mx-auto max-w-md bottom-16 left-0 right-0 z-40 border-t border-mist-200 bg-white p-4">
           <div className="mx-auto max-w-md">

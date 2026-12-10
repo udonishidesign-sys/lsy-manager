@@ -114,17 +114,9 @@ const vehicleCheckItems = [
 ];
 
 const vehiclePhotoItems = [
-  { key: "tire_front_left", label: "タイヤ左前" },
-  { key: "tire_front_right", label: "タイヤ右前" },
-  { key: "tire_rear_left", label: "タイヤ左後" },
-  { key: "tire_rear_right", label: "タイヤ右後" },
   { key: "vehicle_front", label: "車両前面" },
   { key: "vehicle_rear", label: "車両後面" },
-  { key: "vehicle_left", label: "車両左側面" },
-  { key: "vehicle_right", label: "車両右側面" },
-  { key: "cargo_area", label: "荷室" },
   { key: "vehicle_key", label: "鍵" },
-  { key: "abnormal_point", label: "異常箇所" },
 ];
 
 function DetailField({
@@ -239,15 +231,8 @@ export default function ReportDetailPage() {
   }
 
   const mileage = (report.odometer_end ?? 0) - (report.odometer_start ?? 0);
-  const isShein = projectName === "SHEIN";
   const isCSOSakaTech = projectName === "CS大阪テック";
-
-  const vehicleCheckStatus = isShein
-    ? "対象外"
-    : vehicleCheck
-      ? "入力済み"
-      : "未入力";
-
+  const vehicleCheckStatus = vehicleCheck ? "入力済み" : "未入力";
   const vehiclePhotos = vehicleCheck?.vehicle_photos ?? {};
 
   return (
@@ -309,156 +294,137 @@ export default function ReportDetailPage() {
           </div>
         </header>
         {/* 車両点検 */}
-        {!isShein && (
-          <Card>
-            <details>
-              <summary className="list-none cursor-pointer flex items-center justify-between">
-                <span className="flex items-center gap-2 font-bold text-mist-700">
-                  <ClipboardCheck size={22} className="text-teal-600" />
-                  車両点検
-                </span>
-                <ChevronDown size={20} className="text-teal-600" />
-              </summary>
+        <Card>
+          <details>
+            <summary className="list-none cursor-pointer flex items-center justify-between">
+              <span className="flex items-center gap-2 font-bold text-mist-700">
+                <ClipboardCheck size={22} className="text-teal-600" />
+                車両点検
+              </span>
+              <ChevronDown size={20} className="text-teal-600" />
+            </summary>
 
-              <div className="border-t border-mist-200 mt-4 pt-4 space-y-5">
-                {!vehicleCheck ? (
-                  <p className="rounded-lg bg-mist-50 p-4 text-sm text-mist-500">
-                    この日付の車両点検データは登録されていません。
-                  </p>
-                ) : (
-                  <>
-                    <section className="space-y-3">
-                      <FormSection
-                        icon={<ClipboardPen size={22} />}
-                        title="アルコールチェック"
-                      />
-                      <DetailField
-                        label="チェック時間"
-                        value={formatTime(vehicleCheck.alcohol_check_time)}
-                      />
-                      {vehicleCheck.alcohol_check_image_url ? (
-                        <a
-                          href={vehicleCheck.alcohol_check_image_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                        >
-                          <img
-                            src={vehicleCheck.alcohol_check_image_url}
-                            alt="アルコールチェック写真"
-                            className="w-full max-w-xs rounded-xl border border-mist-200 object-cover"
-                          />
-                          <span className="mt-1 inline-block text-sm text-teal-700 underline">
-                            写真を拡大して見る
-                          </span>
-                        </a>
-                      ) : (
-                        <p className="text-sm text-mist-500">写真なし</p>
-                      )}
-                    </section>
+            <div className="border-t border-mist-200 mt-4 pt-4 space-y-5">
+              {!vehicleCheck ? (
+                <p className="rounded-lg bg-mist-50 p-4 text-sm text-mist-500">
+                  この日付の車両点検データは登録されていません。
+                </p>
+              ) : (
+                <>
+                  <section className="space-y-3">
+                    <FormSection
+                      icon={<ClipboardPen size={22} />}
+                      title="アルコールチェック"
+                    />
+                    <DetailField
+                      label="チェック時間"
+                      value={formatTime(vehicleCheck.alcohol_check_time)}
+                    />
+                    {vehicleCheck.alcohol_check_image_url ? (
+                      <a
+                        href={vehicleCheck.alcohol_check_image_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        <img
+                          src={vehicleCheck.alcohol_check_image_url}
+                          alt="アルコールチェック写真"
+                          className="w-full max-w-xs rounded-xl border border-mist-200 h-full object-cover aspect-square"
+                        />
+                        <span className="mt-1 inline-block text-sm text-teal-700 underline">
+                          写真を拡大して見る
+                        </span>
+                      </a>
+                    ) : (
+                      <p className="text-sm text-mist-500">写真なし</p>
+                    )}
+                  </section>
 
-                    <section className="space-y-3">
-                      <FormSection
-                        icon={<ClipboardPen size={22} />}
-                        title="体温チェック"
-                      />
-                      <DetailField
-                        label="体温"
-                        value={
-                          vehicleCheck.temperature_check_value == null
-                            ? "未入力"
-                            : `${vehicleCheck.temperature_check_value}℃`
-                        }
-                      />
-                      {vehicleCheck.temperature_check_image_url ? (
-                        <a
-                          href={vehicleCheck.temperature_check_image_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <img
-                            src={vehicleCheck.temperature_check_image_url}
-                            alt="体温チェック写真"
-                            className="w-full max-w-xs rounded-xl border border-mist-200 object-cover"
-                          />
-                          <span className="mt-1 inline-block text-sm text-teal-700 underline">
-                            写真を拡大して見る
-                          </span>
-                        </a>
-                      ) : (
-                        <p className="text-sm text-mist-500">写真なし</p>
-                      )}
-                    </section>
+                  <section className="space-y-3">
+                    <FormSection
+                      icon={<ClipboardPen size={22} />}
+                      title="体温チェック"
+                    />
+                    <DetailField
+                      label="体温"
+                      value={
+                        vehicleCheck.temperature_check_value == null
+                          ? "未入力"
+                          : `${vehicleCheck.temperature_check_value}℃`
+                      }
+                    />
+                  </section>
 
-                    <section className="space-y-3">
-                      <FormSection
-                        icon={<CircleCheckBig size={22} />}
-                        title="運行前点検"
-                      />
-                      <div className="space-y-2">
-                        {vehicleCheckItems.map(({ key, label }) => {
-                          const value = vehicleCheck[key];
-                          return (
-                            <div
-                              key={key}
-                              className="flex items-center justify-between gap-3 rounded-lg bg-mist-50 px-3 py-2 text-sm"
+                  <section className="space-y-3">
+                    <FormSection
+                      icon={<CircleCheckBig size={22} />}
+                      title="運行前点検"
+                    />
+                    <div className="space-y-2">
+                      {vehicleCheckItems.map(({ key, label }) => {
+                        const value = vehicleCheck[key];
+                        return (
+                          <div
+                            key={key}
+                            className="flex items-center justify-between gap-3 rounded-lg bg-mist-50 px-3 py-2 text-sm"
+                          >
+                            <span className="text-mist-700">{label}</span>
+                            <span
+                              className={`shrink-0 font-semibold ${value === true ? "text-teal-500" : "text-red-600"}`}
                             >
-                              <span className="text-mist-700">{label}</span>
-                              <span
-                                className={`shrink-0 font-semibold ${value === true ? "text-teal-700" : "text-red-600"}`}
-                              >
-                                {value === true ? (
-                                  <CheckCircle2 size={20} />
-                                ) : value === false ? (
-                                  <CircleX size={20} />
-                                ) : (
-                                  "未入力"
-                                )}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-
-                    <section className="space-y-3">
-                      <FormSection icon={<Van size={22} />} title="車両写真" />
-                      <div className="grid grid-cols-2 gap-3">
-                        {vehiclePhotoItems.map(({ key, label }) => {
-                          const url = vehiclePhotos[key];
-                          return (
-                            <div key={key} className="space-y-1">
-                              <p className="text-xs font-medium text-mist-600">
-                                {label}
-                              </p>
-                              {url ? (
-                                <a
-                                  href={url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  <img
-                                    src={url}
-                                    alt={label}
-                                    className="aspect-square w-full rounded-lg border border-mist-200 object-cover"
-                                  />
-                                </a>
+                              {value === true ? (
+                                <CheckCircle2 size={20} />
+                              ) : value === false ? (
+                                <CircleX size={20} />
                               ) : (
-                                <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-mist-200 bg-mist-50 text-xs text-mist-400">
-                                  写真なし
-                                </div>
+                                "未入力"
                               )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  </>
-                )}
-              </div>
-            </details>
-          </Card>
-        )}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="space-y-3">
+                    <FormSection icon={<Van size={22} />} title="車両写真" />
+                    <div className="grid grid-cols-2 gap-3">
+                      {vehiclePhotoItems.map(({ key, label }) => {
+                        const url = vehiclePhotos[key];
+                        return (
+                          <div key={key} className="space-y-1">
+                            <p className="text-xs font-medium text-mist-600">
+                              {label}
+                            </p>
+                            {url ? (
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <img
+                                  src={url}
+                                  alt={label}
+                                  className="aspect-square w-full rounded-lg border border-mist-200 object-cover"
+                                />
+                              </a>
+                            ) : (
+                              <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-mist-200 bg-mist-50 text-xs text-mist-400">
+                                写真なし
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                </>
+              )}
+            </div>
+          </details>
+        </Card>
+
         {/* 日報 */}
         <Card>
           <details>
@@ -471,7 +437,7 @@ export default function ReportDetailPage() {
             </summary>
 
             <div className="border-t border-mist-200 mt-4 pt-4 space-y-5">
-              {report.work_status !== "欠勤" && !isShein && (
+              {report.work_status !== "欠勤" && (
                 <>
                   <section className="space-y-3">
                     <FormSection icon={<Van size={22} />} title="走行情報" />
@@ -583,7 +549,7 @@ export default function ReportDetailPage() {
                     label="配達完了件数"
                     value={`${report.delivery_count ?? 0}件`}
                   />
-                  {!isShein && (
+                  {projectName !== "SHEIN" && (
                     <>
                       {!isCSOSakaTech && (
                         <DetailField
@@ -617,17 +583,13 @@ export default function ReportDetailPage() {
       {/* 下部固定アクション */}
       <div className="fixed bottom-16 left-0 right-0 z-40 border-t border-mist-200 max-w-md mx-auto  bg-teal-50 px-4 py-3 backdrop-blur">
         <div className="max-w-md mx-auto space-y-2">
-          <div
-            className={`grid ${isShein ? "grid-cols-1" : "grid-cols-2"} gap-2`}
-          >
-            {!isShein && (
-              <Link
-                href={`/report/check?date=${report.report_date}&id=${report.id}`}
-                className="w-full"
-              >
-                <Button className="w-full">点検を編集</Button>
-              </Link>
-            )}
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/report/check?date=${report.report_date}&id=${report.id}`}
+              className="w-full"
+            >
+              <Button className="w-full">点検を編集</Button>
+            </Link>
             <Link
               href={`/report/new?date=${report.report_date}&id=${report.id}`}
               className="w-full"

@@ -42,7 +42,6 @@ export default function DriverLayout({
 
   const [driverName, setDriverName] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isShein, setIsShein] = useState(false);
   const [isCSOsakaTech, setIsCSOsakaTech] = useState(false);
   const [canOpenReport, setCanOpenReport] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
@@ -67,7 +66,6 @@ export default function DriverLayout({
       if (!id) {
         setDriverName("");
         setSelectedProjectId(null);
-        setIsShein(false);
         setIsCSOsakaTech(false);
         return;
       }
@@ -113,8 +111,6 @@ export default function DriverLayout({
           .eq("id", projectId)
           .maybeSingle();
 
-        const shein = project?.name === "SHEIN";
-        setIsShein(shein);
         const csosakatech = project?.name === "CS大阪テック";
         setIsCSOsakaTech(csosakatech);
 
@@ -141,10 +137,9 @@ export default function DriverLayout({
         const checkDone = !!checkResult.data;
 
         setCanOpenReport(
-          shein || csosakatech || !requiresCheck || checkDone || reportDone,
+          csosakatech || !requiresCheck || checkDone || reportDone,
         );
       } else {
-        setIsShein(false);
         setIsCSOsakaTech(false);
         setCanOpenReport(false);
       }
@@ -188,13 +183,10 @@ export default function DriverLayout({
 
       <nav className="no-print fixed bottom-0 left-0 right-0 bg-white border-t shadow-sm mx-auto max-w-md z-[100]">
         <div
-          className={`grid ${isShein || isCSOsakaTech ? "grid-cols-3" : "grid-cols-4"} h-16`}
+          className={`grid ${isCSOsakaTech ? "grid-cols-3" : "grid-cols-4"} h-16`}
         >
           {menu
-            .filter(
-              (item) =>
-                !((isShein || isCSOsakaTech) && item.href === "/report/check"),
-            )
+            .filter((item) => !(isCSOsakaTech && item.href === "/report/check"))
 
             .map((item) => {
               const Icon = item.icon;

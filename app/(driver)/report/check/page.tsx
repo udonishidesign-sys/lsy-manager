@@ -539,11 +539,7 @@ export default function DriverCheckPage() {
       temperature < 30 ||
       temperature > 45
     ) {
-      missing.push("体温（30〜45℃）");
-    }
-
-    if (!temperatureCheckFile && !temperatureCheckImageUrl) {
-      missing.push("体温チェック写真");
+      missing.push("体温（30〜40℃）");
     }
 
     for (const item of checkItems) {
@@ -917,72 +913,6 @@ export default function DriverCheckPage() {
             onChange={(event) => setTemperatureCheckValue(event.target.value)}
             className="h-12 w-full rounded-md border border-mist-200 bg-mist-50 px-3 text-mist-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
           />
-
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <p className="mb-1 text-sm font-bold text-mist-700">
-                体温チェック写真
-              </p>
-
-              <label className="relative flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-mist-300 bg-mist-50">
-                {temperatureCheckPreview ? (
-                  <img
-                    src={temperatureCheckPreview}
-                    alt="体温チェック写真"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="flex flex-col items-center gap-1 text-mist-500">
-                    <ImagePlus size={24} />
-                    <span className="text-center text-xs">写真を追加</span>
-                  </span>
-                )}
-
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null;
-
-                    if (file) {
-                      setTemperatureCheckFile(file);
-                      setTemperatureCheckPreview(URL.createObjectURL(file));
-                    }
-
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-
-              {temperatureCheckPreview && (
-                <div className="mt-1 grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-1 rounded bg-teal-100 py-1 text-xs text-teal-700"
-                    onClick={() => setEnlargedPhoto(temperatureCheckPreview)}
-                  >
-                    <ZoomIn size={12} />
-                    拡大
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-1 rounded bg-red-100 py-1 text-xs text-red-600"
-                    onClick={() => {
-                      setTemperatureCheckFile(null);
-                      setTemperatureCheckImageUrl("");
-                      setTemperatureCheckPreview("");
-                    }}
-                  >
-                    <Trash2 size={12} />
-                    削除
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
         </Card>
 
         <Card className="rounded-2xl border border-mist-200 shadow-sm">
@@ -1009,7 +939,7 @@ export default function DriverCheckPage() {
                           ? "bg-green-600 text-white"
                           : selected === false
                             ? "bg-mist-100 text-mist-400"
-                            : "bg-green-50 text-green-700"
+                            : "bg-teal-50 text-teal-600"
                       }`}
                       aria-pressed={selected === true}
                     >

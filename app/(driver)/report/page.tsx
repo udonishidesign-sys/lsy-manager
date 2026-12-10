@@ -328,7 +328,7 @@ export default function ReportHomePage() {
   const isCSOsakaTech = selectedProject?.name === "CS大阪テック";
   const canOpenReport =
     !!selectedProject &&
-    (isShein || isCSOsakaTech || !requiresCheck || state.check || reportDone);
+    (isCSOsakaTech || !requiresCheck || state.check || reportDone);
   const allRecordsSaved = reportDone && (!requiresCheck || state.check);
 
   const allRecordsSubmitted =
@@ -392,7 +392,7 @@ export default function ReportHomePage() {
                     {state.loading
                       ? "確認中…"
                       : selectedProject
-                        ? isShein || isCSOsakaTech
+                        ? isCSOsakaTech
                           ? `${Number(reportDone)} / 1 完了`
                           : `${completedCount} / ${requiredCount} 完了`
                         : "案件を選択してください"}
@@ -461,7 +461,7 @@ export default function ReportHomePage() {
             {!state.loading && selectedProject && (
               <>
                 {/* 点検が必要な案件のみ表示 */}
-                {requiresCheck && !isShein && !isCSOsakaTech && (
+                {requiresCheck && !isCSOsakaTech && (
                   <Link
                     href={`/report/check?project_id=${selectedProject.id}`}
                     className="group flex items-center gap-4 rounded-xl border border-mist-200 bg-white p-4 shadow-md shadow-mist-300 transition hover:border-mist-300 hover:shadow-none"
