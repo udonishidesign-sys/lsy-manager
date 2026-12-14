@@ -11,6 +11,7 @@ import CustomTimeSelect from "@/components/ui/CustomTimeSelect";
 import PageTitle from "@/components/ui/PageTitle";
 import { getDriverSessionId, setDriverSessionId } from "@/lib/driver-session";
 import { findDriverIdForUser } from "@/lib/driver-auth";
+import FieldStatus from "@/components/ui/FieldStatus";
 import {
   deleteLocalDraft,
   getLocalDraft,
@@ -26,9 +27,16 @@ import {
   Thermometer,
   ZoomIn,
   CircleX,
+  IdCard,
 } from "lucide-react";
 
 type CheckItem = { key: string; label: string };
+type LicenseSide = "front" | "back";
+
+type LicensePaths = {
+  front: string;
+  back: string;
+};
 
 const checkItems: CheckItem[] = [
   { key: "check_brake", label: "ブレーキ（効き具合・液量）" },
@@ -114,6 +122,17 @@ export default function DriverCheckPage() {
   const [photoFiles, setPhotoFiles] = useState<FileMap>({});
   const [photoUrls, setPhotoUrls] = useState<PhotoMap>({});
   const [photoPreviews, setPhotoPreviews] = useState<PhotoMap>({});
+  // 免許証画像
+  const [licenseFiles, setLicenseFiles] = useState<
+    Partial<Record<LicenseSide, File>>
+  >({});
+  const [licensePreviews, setLicensePreviews] = useState<
+    Partial<Record<LicenseSide, string>>
+  >({});
+  const [licensePaths, setLicensePaths] = useState<LicensePaths>({
+    front: "",
+    back: "",
+  });
 
   const [enlargedPhoto, setEnlargedPhoto] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -133,6 +152,53 @@ export default function DriverCheckPage() {
     setLoadError("");
     setSubmittedAt(null);
     const key = `vehicle-check:${id}:${reportDate}`;
+    // 保存済みの免許証画像を読み込む
+    const { data: licenseData, error: licenseError } = await supabase
+      .from("driver_licenses")
+      .select("front_image_path, back_image_path")
+      .eq("driver_id", id)
+      .maybeSingle();
+
+    if (licenseError) {
+      console.error("免許証情報の取得に失敗しました", licenseError);
+    } else if (licenseData) {
+      const frontPath = licenseData.front_image_path || "";
+      const backPath = licenseData.back_image_path || "";
+
+      setLicensePaths({
+        front: frontPath,
+        back: backPath,
+      });
+
+      const previews: Partial<Record<LicenseSide, string>> = {};
+
+      if (frontPath) {
+        const { data } = await supabase.storage
+          .from("driver-licenses")
+          .createSignedUrl(frontPath, 3600);
+
+        if (data?.signedUrl) {
+          previews.front = data.signedUrl;
+        }
+      }
+
+      if (backPath) {
+        const { data } = await supabase.storage
+          .from("driver-licenses")
+          .createSignedUrl(backPath, 3600);
+
+        if (data?.signedUrl) {
+          previews.back = data.signedUrl;
+        }
+      }
+
+      setLicensePreviews(previews);
+      setLicenseFiles({});
+    } else {
+      setLicensePaths({ front: "", back: "" });
+      setLicensePreviews({});
+      setLicenseFiles({});
+    }
 
     const restoreDraft = async () => {
       try {
@@ -517,12 +583,35 @@ export default function DriverCheckPage() {
     setPhotoFiles((prev) => ({ ...prev, [key]: file }));
     setPhotoPreviews((prev) => ({ ...prev, [key]: preview }));
   };
+  // 免許証写真の選択
+  const onChooseLicensePhoto = (side: LicenseSide, file?: File) => {
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("画像ファイルを選択してください。");
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+
+    setLicenseFiles((prev) => ({
+      ...prev,
+      [side]: file,
+    }));
+
+    setLicensePreviews((prev) => ({
+      ...prev,
+      [side]: preview,
+    }));
+  };
 
   // 必須項目の確認
   // 必須項目の確認
   const validateRequiredFields = (): string[] => {
     const missing: string[] = [];
-
+    if (!licenseFiles.front && !licensePaths.front) {
+      missing.push("免許証（表面）");
+    }
     if (!alcoholCheckTime) {
       missing.push("アルコールチェック時間");
     }
@@ -539,11 +628,7 @@ export default function DriverCheckPage() {
       temperature < 30 ||
       temperature > 45
     ) {
-      missing.push("体温（30〜45℃）");
-    }
-
-    if (!temperatureCheckFile && !temperatureCheckImageUrl) {
-      missing.push("体温チェック写真");
+      missing.push("体温（30〜40℃）");
     }
 
     for (const item of checkItems) {
@@ -663,6 +748,70 @@ export default function DriverCheckPage() {
         temperature_check_image_url: uploadedTemperatureUrl,
         vehicle_photos: uploadedPhotoUrls,
       };
+      // 免許証画像を非公開ストレージに保存
+      const uploadedLicensePaths: LicensePaths = { ...licensePaths };
+
+      for (const side of ["front", "back"] as const) {
+        const file = licenseFiles[side];
+
+        if (!file) continue;
+
+        if (!file.type.startsWith("image/")) {
+          throw new Error("免許証には画像ファイルを選択してください。");
+        }
+
+        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${driverId}/${side}-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { error } = await supabase.storage
+          .from("driver-licenses")
+          .upload(path, file);
+
+        if (error) {
+          throw new Error(
+            `免許証（${side === "front" ? "表面" : "裏面"}）のアップロードに失敗しました：${error.message}`,
+          );
+        }
+
+        uploadedLicensePaths[side] = path;
+      }
+
+      if (!uploadedLicensePaths.front) {
+        throw new Error("免許証の表面を登録してください。");
+      }
+
+      const { error: licenseSaveError } = await supabase
+        .from("driver_licenses")
+        .upsert(
+          {
+            driver_id: driverId,
+            front_image_path: uploadedLicensePaths.front,
+            back_image_path: uploadedLicensePaths.back || null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "driver_id" },
+        );
+      // 差し替え・削除された古い免許証画像を削除
+      for (const side of ["front", "back"] as const) {
+        const oldPath = licensePaths[side];
+        const newPath = uploadedLicensePaths[side];
+
+        if (oldPath && oldPath !== newPath) {
+          const { error: removeError } = await supabase.storage
+            .from("driver-licenses")
+            .remove([oldPath]);
+
+          if (removeError) {
+            console.error("古い免許証画像の削除に失敗しました", removeError);
+          }
+        }
+      }
+
+      if (licenseSaveError) {
+        throw new Error(
+          `免許証情報の保存に失敗しました：${licenseSaveError.message}`,
+        );
+      }
 
       for (const item of checkItems) {
         // nullではなく、選択されたtrue/falseをそのまま保存
@@ -681,6 +830,27 @@ export default function DriverCheckPage() {
       if (error) {
         throw new Error(`保存に失敗しました：${error.message}`);
       }
+      // 保存した免許証画像の状態を更新
+      setLicensePaths(uploadedLicensePaths);
+      setLicenseFiles({});
+
+      const licensePreviewsAfterSave: Partial<Record<LicenseSide, string>> = {};
+
+      for (const side of ["front", "back"] as const) {
+        const path = uploadedLicensePaths[side];
+
+        if (!path) continue;
+
+        const { data } = await supabase.storage
+          .from("driver-licenses")
+          .createSignedUrl(path, 3600);
+
+        if (data?.signedUrl) {
+          licensePreviewsAfterSave[side] = data.signedUrl;
+        }
+      }
+
+      setLicensePreviews(licensePreviewsAfterSave);
 
       skipNextDraftSave.current = true;
 
@@ -827,6 +997,93 @@ export default function DriverCheckPage() {
             </div>
           </div>
         </header>
+        {/* 免許証 */}
+        <Card className="rounded-2xl border border-mist-200 shadow-sm">
+          <FormSection
+            icon={<IdCard size={22} />}
+            title="運転免許証"
+            required={false}
+          />
+
+          <div className="grid grid-cols-2 gap-3">
+            {(["front", "back"] as const).map((side) => {
+              const isFront = side === "front";
+              const preview = licensePreviews[side];
+
+              return (
+                <div key={side} className="min-w-0">
+                  <p className="mb-1 flex items-center gap-1 text-sm font-bold text-mist-700">
+                    {isFront ? "表" : "裏"}面
+                    {isFront && <FieldStatus status="required" />}
+                  </p>
+
+                  <label className="relative flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-mist-300 bg-mist-50">
+                    {preview ? (
+                      <img
+                        src={preview}
+                        alt={`免許証${isFront ? "表面" : "裏面"}`}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <span className="flex flex-col items-center gap-1 text-mist-500">
+                        <ImagePlus size={24} />
+                        <span className="text-center text-xs">写真を追加</span>
+                      </span>
+                    )}
+
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(event) => {
+                        onChooseLicensePhoto(side, event.target.files?.[0]);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+
+                  {preview && (
+                    <div className="mt-1 grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        className="flex items-center justify-center gap-1 rounded bg-teal-100 py-1 text-xs text-teal-700"
+                        onClick={() => setEnlargedPhoto(preview)}
+                      >
+                        <ZoomIn size={12} />
+                        拡大
+                      </button>
+
+                      <button
+                        type="button"
+                        className="flex items-center justify-center gap-1 rounded bg-red-100 py-1 text-xs text-red-600"
+                        onClick={() => {
+                          setLicenseFiles((prev) => ({
+                            ...prev,
+                            [side]: undefined,
+                          }));
+
+                          setLicensePreviews((prev) => ({
+                            ...prev,
+                            [side]: undefined,
+                          }));
+
+                          setLicensePaths((prev) => ({
+                            ...prev,
+                            [side]: "",
+                          }));
+                        }}
+                      >
+                        <Trash2 size={12} />
+                        削除
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
 
         <Card className="rounded-2xl border border-mist-200 shadow-sm">
           <FormSection
@@ -917,72 +1174,6 @@ export default function DriverCheckPage() {
             onChange={(event) => setTemperatureCheckValue(event.target.value)}
             className="h-12 w-full rounded-md border border-mist-200 bg-mist-50 px-3 text-mist-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
           />
-
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <p className="mb-1 text-sm font-bold text-mist-700">
-                体温チェック写真
-              </p>
-
-              <label className="relative flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-mist-300 bg-mist-50">
-                {temperatureCheckPreview ? (
-                  <img
-                    src={temperatureCheckPreview}
-                    alt="体温チェック写真"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="flex flex-col items-center gap-1 text-mist-500">
-                    <ImagePlus size={24} />
-                    <span className="text-center text-xs">写真を追加</span>
-                  </span>
-                )}
-
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null;
-
-                    if (file) {
-                      setTemperatureCheckFile(file);
-                      setTemperatureCheckPreview(URL.createObjectURL(file));
-                    }
-
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-
-              {temperatureCheckPreview && (
-                <div className="mt-1 grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-1 rounded bg-teal-100 py-1 text-xs text-teal-700"
-                    onClick={() => setEnlargedPhoto(temperatureCheckPreview)}
-                  >
-                    <ZoomIn size={12} />
-                    拡大
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex items-center justify-center gap-1 rounded bg-red-100 py-1 text-xs text-red-600"
-                    onClick={() => {
-                      setTemperatureCheckFile(null);
-                      setTemperatureCheckImageUrl("");
-                      setTemperatureCheckPreview("");
-                    }}
-                  >
-                    <Trash2 size={12} />
-                    削除
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
         </Card>
 
         <Card className="rounded-2xl border border-mist-200 shadow-sm">
@@ -1009,7 +1200,7 @@ export default function DriverCheckPage() {
                           ? "bg-green-600 text-white"
                           : selected === false
                             ? "bg-mist-100 text-mist-400"
-                            : "bg-green-50 text-green-700"
+                            : "bg-teal-50 text-teal-600"
                       }`}
                       aria-pressed={selected === true}
                     >

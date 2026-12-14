@@ -43,7 +43,6 @@ export default function ReportEditPage() {
   const [workStatus, setWorkStatus] = useState<WorkStatus>("");
   const [deliveryCount, setDeliveryCount] = useState(0);
   const [deliveryArea, setDeliveryArea] = useState("");
-  const [unitPrice, setUnitPrice] = useState(0);
   const [note, setNote] = useState("");
 
   const [startTime, setStartTime] = useState("");
@@ -88,7 +87,6 @@ export default function ReportEditPage() {
   const [checkVehicleInspection, setCheckVehicleInspection] = useState(false);
   const [checkInsurance, setCheckInsurance] = useState(false);
 
-  const sales = deliveryCount * unitPrice;
   const distance = Math.max(odometerEnd - odometerStart, 0);
   const isShein = projectName === "SHEIN";
 
@@ -114,7 +112,6 @@ export default function ReportEditPage() {
       setWorkStatus(data.work_status ?? "");
       setDeliveryCount(data.delivery_count ?? 0);
       setDeliveryArea(data.delivery_area ?? "");
-      setUnitPrice(data.unit_price ?? 0);
       setNote(data.note ?? "");
 
       setStartTime(formatTimeValue(data.start_time));
@@ -195,7 +192,6 @@ export default function ReportEditPage() {
         report_date: reportDate,
         delivery_count: deliveryCount,
         delivery_area: deliveryArea || null,
-        unit_price: unitPrice,
         work_status: workStatus,
         start_time: startTime || null,
         end_time: endTime || null,
@@ -558,17 +554,6 @@ export default function ReportEditPage() {
                   disabled={workStatus === "欠勤"}
                   onChange={(e) => setDeliveryCount(Number(e.target.value))}
                 />
-                <div className="bg-slate-100 rounded-lg p-3">
-                  <div className="flex justify-between text-slate-700">
-                    <span>単価</span>
-                    <span>¥{unitPrice}</span>
-                  </div>
-
-                  <div className="flex justify-between font-semibold mt-2 text-slate-700">
-                    <span>売上</span>
-                    <span className="font-bold">¥{sales.toLocaleString()}</span>
-                  </div>
-                </div>
               </Card>
 
               <Card className="border border-mist-200">

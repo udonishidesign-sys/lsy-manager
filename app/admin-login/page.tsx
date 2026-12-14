@@ -29,12 +29,12 @@ export default function AdminLoginPage() {
       return;
     }
 
-    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    const { data: isStaff, error: staffError } = await supabase.rpc("is_staff");
 
-    if (adminError || !isAdmin) {
+    if (staffError || !isStaff) {
       await supabase.auth.signOut();
       setLoading(false);
-      setError("管理者権限がありません");
+      setError("ログイン権限がありません");
       return;
     }
 

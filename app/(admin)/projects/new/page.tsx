@@ -9,19 +9,14 @@ import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import PageActions from "@/components/ui/PageActions";
 import FormSection from "@/components/ui/FormSection";
-import { Building2, ClipboardPen, JapaneseYen, FileText } from "lucide-react";
+import { Building2, FileText } from "lucide-react";
 
 export default function NewProjectPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [partnerCompany, setPartnerCompany] = useState("");
   const [deliveryArea, setDeliveryArea] = useState("");
-  const [unitPrice, setUnitPrice] = useState("");
-  const [largeUnitPrice1, setLargeUnitPrice1] = useState("");
-  const [largeUnitPrice2, setLargeUnitPrice2] = useState("");
   const [cautionNote, setCautionNote] = useState("");
-  const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [startLocation, setStartLocation] = useState("");
   const [endLocation, setEndLocation] = useState("");
@@ -39,11 +34,6 @@ export default function NewProjectPage() {
         name,
         partner_company: partnerCompany || null,
         delivery_area: deliveryArea || null,
-        address: address || null,
-        phone: phone || null,
-        current_unit_price: unitPrice.trim() === "" ? null : Number(unitPrice),
-        large_unit_price_1: Number(largeUnitPrice1 || 0),
-        large_unit_price_2: Number(largeUnitPrice2 || 0),
         caution_note: cautionNote || null,
         start_location: startLocation || null,
         end_location: endLocation || null,
@@ -95,45 +85,9 @@ export default function NewProjectPage() {
               value={endLocation}
               onChange={(e) => setEndLocation(e.target.value)}
             />
-            <Input
-              label="住所"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-            <Input
-              label="電話番号"
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
           </Card>
 
           <div className="space-y-4">
-            <Card className="border border-mist-200">
-              <FormSection icon={<JapaneseYen size={24} />} title="単価設定" />
-
-              <Input
-                label="通常単価"
-                type="number"
-                value={unitPrice}
-                onChange={(e) => setUnitPrice(e.target.value)}
-              />
-
-              <Input
-                label="大型①単価"
-                type="number"
-                value={largeUnitPrice1}
-                onChange={(e) => setLargeUnitPrice1(e.target.value)}
-              />
-
-              <Input
-                label="大型②単価"
-                type="number"
-                value={largeUnitPrice2}
-                onChange={(e) => setLargeUnitPrice2(e.target.value)}
-              />
-            </Card>
-
             <Card className="border border-mist-200">
               <FormSection icon={<FileText size={24} />} title="備考" />
 

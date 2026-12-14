@@ -317,15 +317,6 @@ export default function ReportPdfPreviewPage() {
                   },
                 )
               : check.alcohol_check_image_url,
-
-            temperature_check_image_url: check.temperature_check_image_url
-              ? await compressImageForPdf(
-                  check.temperature_check_image_url,
-                ).catch((error) => {
-                  console.warn("体温写真の圧縮に失敗", error);
-                  return check.temperature_check_image_url;
-                })
-              : check.temperature_check_image_url,
           }
         : check;
 
@@ -539,159 +530,134 @@ export default function ReportPdfPreviewPage() {
 
               <section className="mt-4">
                 <PreviewSection title="ドライバー情報" />
+                <PreviewRow>
+                  <PreviewCell label="氏名" value={show(driverName)} />
+                  <PreviewCell
+                    label="車両番号"
+                    value={show(report?.plate_number)}
+                  />
+                </PreviewRow>
 
-                {projectName === "SHEIN" ? (
+                <div className="mt-4">
+                  <PreviewSection title="運行記録" />
                   <PreviewRow>
-                    <PreviewCell label="氏名" value={show(driverName)} />
+                    <PreviewCell label="案件名" value={show(projectName)} />
                     <PreviewCell
-                      label="車両番号"
-                      value={show(report?.plate_number)}
+                      label="配送エリア"
+                      value={show(report?.delivery_area)}
                     />
-                    <div className="mt-4">
-                      <PreviewSection title="運行記録" />
-                      <PreviewRow>
-                        <PreviewCell label="案件名" value={show(projectName)} />
-                        <PreviewCell
-                          label="配達完了件数"
-                          value={show(report?.deliveryCount)}
-                        />
-                      </PreviewRow>
-                    </div>
                   </PreviewRow>
-                ) : (
-                  <>
-                    <PreviewRow>
-                      <PreviewCell label="氏名" value={show(driverName)} />
-                      <PreviewCell
-                        label="車両番号"
-                        value={show(report?.plate_number)}
-                      />
-                    </PreviewRow>
 
-                    <div className="mt-4">
-                      <PreviewSection title="運行記録" />
-                      <PreviewRow>
-                        <PreviewCell label="案件名" value={show(projectName)} />
-                        <PreviewCell
-                          label="配送エリア"
-                          value={show(report?.delivery_area)}
-                        />
-                      </PreviewRow>
+                  <PreviewRow>
+                    <PreviewCell
+                      label="業務開始時間"
+                      value={
+                        report?.start_time
+                          ? `${time(report.start_time)}`
+                          : "未入力"
+                      }
+                    />
+                    <PreviewCell
+                      label="業務終了時間"
+                      value={
+                        report?.end_time ? `${time(report.end_time)}` : "未入力"
+                      }
+                    />
+                  </PreviewRow>
 
-                      <PreviewRow>
-                        <PreviewCell
-                          label="業務開始時間"
-                          value={
-                            report?.start_time
-                              ? `${time(report.start_time)}`
-                              : "未入力"
-                          }
-                        />
-                        <PreviewCell
-                          label="業務終了時間"
-                          value={
-                            report?.end_time
-                              ? `${time(report.end_time)}`
-                              : "未入力"
-                          }
-                        />
-                      </PreviewRow>
+                  <PreviewRow>
+                    <PreviewCell
+                      label="休憩開始時刻"
+                      value={time(report?.break_start)}
+                    />
+                    <PreviewCell
+                      label="休憩終了時刻"
+                      value={time(report?.break_end)}
+                    />
+                  </PreviewRow>
 
-                      <PreviewRow>
-                        <PreviewCell
-                          label="休憩開始時刻"
-                          value={time(report?.break_start)}
-                        />
-                        <PreviewCell
-                          label="休憩終了時刻"
-                          value={time(report?.break_end)}
-                        />
-                      </PreviewRow>
+                  <PreviewRow>
+                    <PreviewCell
+                      label="出発場所"
+                      value={show(report?.start_location)}
+                    />
+                    <PreviewCell
+                      label="帰着場所"
+                      value={show(report?.end_location)}
+                    />
+                  </PreviewRow>
+                </div>
+                <div className="mt-4">
+                  <PreviewSection title="走行記録" />
+                  <PreviewRow>
+                    <PreviewCell
+                      label="出庫メーター"
+                      value={
+                        report?.odometer_start == null
+                          ? "未入力"
+                          : `${report.odometer_start} km`
+                      }
+                    />
+                    <PreviewCell
+                      label="帰庫メーター"
+                      value={
+                        report?.odometer_end == null
+                          ? "未入力"
+                          : `${report.odometer_end} km`
+                      }
+                    />
+                  </PreviewRow>
+                  <PreviewRow>
+                    <PreviewCell
+                      label="走行距離"
+                      value={mileage === null ? "未入力" : `${mileage} km`}
+                    />
+                  </PreviewRow>
+                </div>
 
-                      <PreviewRow>
-                        <PreviewCell
-                          label="出発場所"
-                          value={show(report?.start_location)}
-                        />
-                        <PreviewCell
-                          label="帰着場所"
-                          value={show(report?.end_location)}
-                        />
-                      </PreviewRow>
-                    </div>
-                    <div className="mt-4">
-                      <PreviewSection title="走行記録" />
-                      <PreviewRow>
-                        <PreviewCell
-                          label="出庫メーター"
-                          value={
-                            report?.odometer_start == null
-                              ? "未入力"
-                              : `${report.odometer_start} km`
-                          }
-                        />
-                        <PreviewCell
-                          label="帰庫メーター"
-                          value={
-                            report?.odometer_end == null
-                              ? "未入力"
-                              : `${report.odometer_end} km`
-                          }
-                        />
-                      </PreviewRow>
-                      <PreviewRow>
-                        <PreviewCell
-                          label="走行距離"
-                          value={mileage === null ? "未入力" : `${mileage} km`}
-                        />
-                      </PreviewRow>
-                    </div>
-
-                    {report?.work_status === "欠勤" && (
-                      <div className="mt-4">
-                        <PreviewSection title="欠勤記録" />
-                        <div className="grid grid-cols-[22%_78%] border-l border-t border-mist-400">
-                          <div className="border-b border-r border-mist-400 bg-mist-100 px-2 py-2 text-xs font-semibold">
-                            欠勤理由
-                          </div>
-                          <div className="border-b border-r border-mist-400 px-2 py-2 text-xs">
-                            {show(report.absence_reason)}
-                          </div>
-                        </div>
+                {report?.work_status === "欠勤" && (
+                  <div className="mt-4">
+                    <PreviewSection title="欠勤記録" />
+                    <div className="grid grid-cols-[22%_78%] border-l border-t border-mist-400">
+                      <div className="border-b border-r border-mist-400 bg-mist-100 px-2 py-2 text-xs font-semibold">
+                        欠勤理由
                       </div>
-                    )}
-
-                    <div className="mt-4">
-                      <PreviewSection title="法定記録・追加記録" />
-                      <div className="grid grid-cols-[30%_70%] border-l border-t border-mist-400">
-                        {complianceRecords.map(([label, value]) => {
-                          const parsed = parseRecords(value);
-                          return (
-                            <Fragment key={label}>
-                              <div className="border-b border-r border-mist-400 bg-mist-100 px-2 py-2 text-xs font-semibold text-mist-700">
-                                {label}
-                              </div>
-                              <div className="border-b border-r border-mist-400 px-2 py-2 text-sm text-mist-800">
-                                {parsed.length
-                                  ? parsed.map((record, index) => (
-                                      <div key={index}>{record}</div>
-                                    ))
-                                  : "未入力"}
-                              </div>
-                            </Fragment>
-                          );
-                        })}
+                      <div className="border-b border-r border-mist-400 px-2 py-2 text-xs">
+                        {show(report.absence_reason)}
                       </div>
                     </div>
-
-                    <div className="mt-4">
-                      <PreviewSection title="備考" />
-                      <div className="min-h-14 border border-mist-400 px-3 py-3 text-sm text-mist-700 whitespace-pre-wrap">
-                        {show(report?.note)}
-                      </div>
-                    </div>
-                  </>
+                  </div>
                 )}
+
+                <div className="mt-4">
+                  <PreviewSection title="法定記録・追加記録" />
+                  <div className="grid grid-cols-[30%_70%] border-l border-t border-mist-400">
+                    {complianceRecords.map(([label, value]) => {
+                      const parsed = parseRecords(value);
+                      return (
+                        <Fragment key={label}>
+                          <div className="border-b border-r border-mist-400 bg-mist-100 px-2 py-2 text-xs font-semibold text-mist-700">
+                            {label}
+                          </div>
+                          <div className="border-b border-r border-mist-400 px-2 py-2 text-sm text-mist-800">
+                            {parsed.length
+                              ? parsed.map((record, index) => (
+                                  <div key={index}>{record}</div>
+                                ))
+                              : "未入力"}
+                          </div>
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <PreviewSection title="備考" />
+                  <div className="min-h-14 border border-mist-400 px-3 py-3 text-sm text-mist-700 whitespace-pre-wrap">
+                    {show(report?.note)}
+                  </div>
+                </div>
               </section>
 
               <footer className="absolute bottom-8 left-10 right-10 border-t border-mist-300 pt-3 text-[10px] text-mist-500">
@@ -743,22 +709,6 @@ export default function ReportPdfPreviewPage() {
                           <img
                             src={check.alcohol_check_image_url}
                             alt="アルコールチェック"
-                            className="h-28 w-full object-contain"
-                          />
-                        ) : (
-                          <div className="flex h-28 items-center justify-center text-xs text-mist-500">
-                            未入力
-                          </div>
-                        )
-                      }
-                    />
-                    <PreviewCell
-                      label="体温チェック写真"
-                      value={
-                        check?.temperature_check_image_url ? (
-                          <img
-                            src={check.temperature_check_image_url}
-                            alt="体温チェック"
                             className="h-28 w-full object-contain"
                           />
                         ) : (

@@ -12,13 +12,9 @@ import { Pen, Plus } from "lucide-react";
 type Project = {
   id: number;
   name: string;
-  current_unit_price: number;
   created_at: string;
 };
 
-function formatYen(value: number | null | undefined) {
-  return `¥${(value ?? 0).toLocaleString("ja-JP")}`;
-}
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +34,7 @@ export default function ProjectsPage() {
     const fetchProjects = async () => {
       const { data, error } = await supabase
         .from("projects")
-        .select("*")
+        .select("id, name, created_at")
         .order("id");
       console.log("projects data:", data);
       console.log("projects error:", error);
@@ -70,43 +66,38 @@ export default function ProjectsPage() {
             ]}
           />
         </div>
-        <Card className="space-y-4 md:p-5 px-3 bg-white/50">
-          {loading ? (
-            <div className="bg-white rounded-xl p-4 shadow">読み込み中...</div>
-          ) : projects.length === 0 ? (
-            <div className="bg-white rounded-xl p-4 shadow">
-              案件がありません
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {projects.map((project) => (
-                <Card className="border border-mist-200" key={project.id}>
-                  <p className="font-semibold text-slate-900">{project.name}</p>
-                  <p className="text-gray-500">
-                    単価：{formatYen(project.current_unit_price)}
-                  </p>
-                  <div className="flex justify-between gap-2">
-                    <PageActions
-                      actions={[
-                        {
-                          type: "edit",
-                          href: `/projects/${project.id}`,
-                          label: "編集する",
-                          icon: <Pen size={18} />,
-                        },
-                      ]}
-                    />
-                    <Button
-                      variant="delete"
-                      iconOnly
-                      onClick={() => deleteProject(project.id)}
-                    />
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
-        </Card>
+
+        {loading ? (
+          <div className="bg-white rounded-xl p-4 shadow">読み込み中...</div>
+        ) : projects.length === 0 ? (
+          <div className="bg-white rounded-xl p-4 shadow">案件がありません</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {projects.map((project) => (
+              <Card className="border border-mist-200" key={project.id}>
+                <p className="font-semibold text-slate-900">{project.name}</p>
+
+                <div className="flex justify-between gap-2">
+                  <PageActions
+                    actions={[
+                      {
+                        type: "edit",
+                        href: `/projects/${project.id}`,
+                        label: "編集する",
+                        icon: <Pen size={18} />,
+                      },
+                    ]}
+                  />
+                  <Button
+                    variant="delete"
+                    iconOnly
+                    onClick={() => deleteProject(project.id)}
+                  />
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );

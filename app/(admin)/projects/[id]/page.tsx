@@ -8,15 +8,13 @@ import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import PageActions from "@/components/ui/PageActions";
 import PageTitle from "@/components/ui/PageTitle";
-import { Plus } from "lucide-react";
-import StatusBadge from "@/components/ui/StatusBadge";
 
 export default function EditProjectPage() {
   const params = useParams();
   const router = useRouter();
   const projectId = Number(params.id);
   const [name, setName] = useState("");
-  const [unitPrice, setUnitPrice] = useState("");
+  const [partnerCompany, setPartnerCompany] = useState("");
   const [deliveryArea, setDeliveryArea] = useState("");
   const [startLocation, setStartLocation] = useState("");
   const [endLocation, setEndLocation] = useState("");
@@ -27,7 +25,9 @@ export default function EditProjectPage() {
     const fetchProject = async () => {
       const { data, error } = await supabase
         .from("projects")
-        .select("*")
+        .select(
+          "id, name, partner_company, delivery_area, start_location, end_location",
+        )
         .eq("id", projectId)
         .single();
       if (error) {
@@ -37,7 +37,7 @@ export default function EditProjectPage() {
         return;
       }
       setName(data.name);
-      setUnitPrice(String(data.current_unit_price));
+      setPartnerCompany(data.partner_company ?? "");
       setDeliveryArea(data.delivery_area ?? "");
       setStartLocation(data.start_location ?? "");
       setEndLocation(data.end_location ?? "");
@@ -52,16 +52,13 @@ export default function EditProjectPage() {
       alert("案件名を入力してください");
       return;
     }
-    if (!unitPrice) {
-      alert("単価を入力してください");
-      return;
-    }
+
     setSaving(true);
     const { error } = await supabase
       .from("projects")
       .update({
         name,
-        current_unit_price: Number(unitPrice),
+        partner_company: partnerCompany || null,
         delivery_area: deliveryArea,
         start_location: startLocation,
         end_location: endLocation,
@@ -100,10 +97,9 @@ export default function EditProjectPage() {
             onChange={(e) => setName(e.target.value)}
           />
           <Input
-            label="単価"
-            type="number"
-            value={unitPrice}
-            onChange={(e) => setUnitPrice(e.target.value)}
+            label="提携先企業名"
+            value={partnerCompany}
+            onChange={(e) => setPartnerCompany(e.target.value)}
           />
           <Input
             label="配送エリア"

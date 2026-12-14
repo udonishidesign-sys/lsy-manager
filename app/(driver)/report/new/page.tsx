@@ -23,7 +23,6 @@ export default function ReportNewPage() {
   const [driverId, setDriverId] = useState<number | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [projectName, setProjectName] = useState("");
-  const [unitPrice, setUnitPrice] = useState("");
   const [date, setDate] = useState(
     `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`,
   );
@@ -213,7 +212,7 @@ export default function ReportNewPage() {
           supabase
             .from("projects")
             .select(
-              "id, name, current_unit_price, delivery_area, start_location, end_location, requires_vehicle_check",
+              "id, name, delivery_area, start_location, end_location, requires_vehicle_check",
             )
             .eq("id", targetProjectId)
             .maybeSingle(),
@@ -233,7 +232,6 @@ export default function ReportNewPage() {
       setProjectId(project.id);
       setProjectName(project.name);
       setRequiresVehicleCheck(Boolean(project.requires_vehicle_check));
-      setUnitPrice(String(project.current_unit_price ?? ""));
       setDeliveryArea(project.delivery_area ?? "");
       setStartLocation(project.start_location ?? "");
       setEndLocation(project.end_location ?? "");
@@ -435,7 +433,6 @@ export default function ReportNewPage() {
     const draft = {
       projectId,
       projectName,
-      unitPrice,
       deliveryCount,
       deliveryArea,
       startLocation,
@@ -477,7 +474,6 @@ export default function ReportNewPage() {
     submittedAt,
     projectId,
     projectName,
-    unitPrice,
     deliveryCount,
     deliveryArea,
     startLocation,
@@ -534,19 +530,19 @@ export default function ReportNewPage() {
     }
 
     if (workStatus === "出勤") {
-      if (!isShein && !plateNumber.trim()) {
+      if (!plateNumber.trim()) {
         alert("車両ナンバーが未登録です。管理者に登録を依頼してください。");
         return;
       }
-      if (!isShein && (odometerStart === "" || odometerEnd === "")) {
+      if (odometerStart === "" || odometerEnd === "") {
         alert("出庫メーターと帰庫メーターを入力してください。");
         return;
       }
-      if (!isShein && Number(odometerEnd) < Number(odometerStart)) {
+      if (Number(odometerEnd) < Number(odometerStart)) {
         alert("帰庫メーターは出庫メーター以上の値を入力してください。");
         return;
       }
-      if (!isShein && (!startTime || !endTime)) {
+      if (!startTime || !endTime) {
         alert("業務開始時刻と業務終了時刻を入力してください。");
         return;
       }
@@ -573,7 +569,6 @@ export default function ReportNewPage() {
       returned_delivery_count:
         workStatus === "欠勤" ? 0 : Number(returnedDeliveryCount || 0),
       delivery_area: workStatus === "欠勤" ? null : deliveryArea || null,
-      unit_price: unitPrice === "" ? null : Number(unitPrice),
       work_status: workStatus,
       absence_reason: workStatus === "欠勤" ? absenceReason || null : null,
       start_time: workStatus === "欠勤" ? null : startTime || null,
@@ -743,7 +738,7 @@ export default function ReportNewPage() {
       setSaving(false);
     }
   };
-  const sales = Number(deliveryCount || 0) * Number(unitPrice || 0);
+
   const distance = Math.max(
     Number(odometerEnd || 0) - Number(odometerStart || 0),
     0,
@@ -758,10 +753,12 @@ export default function ReportNewPage() {
     !!workStatus &&
     (workStatus !== "欠勤" || !!absenceReason) &&
     (workStatus !== "出勤" ||
-      ((isShein || !!plateNumber.trim()) &&
-        (isShein || (odometerStart !== "" && odometerEnd !== "")) &&
-        (isShein || Number(odometerEnd) >= Number(odometerStart)) &&
-        (isShein || (!!startTime && !!endTime)) &&
+      (!!plateNumber.trim() &&
+        odometerStart !== "" &&
+        odometerEnd !== "" &&
+        Number(odometerEnd) >= Number(odometerStart) &&
+        !!startTime &&
+        !!endTime &&
         (!(breakStart || breakEnd) || !!breakSleepRecords.trim()) &&
         deliveryCount !== "")) &&
     !submittedAt &&
@@ -1024,7 +1021,7 @@ export default function ReportNewPage() {
             </div>
           )}
         </Card>
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <>
             {/* 走行情報 */}
             <Card>
@@ -1083,7 +1080,7 @@ export default function ReportNewPage() {
             </Card>
           </>
         )}
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <Card>
             <FormSection icon={<Clock size={24} />} title="勤務時間" />
             <CustomTimeSelect
@@ -1111,7 +1108,7 @@ export default function ReportNewPage() {
           </Card>
         )}
 
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <Card>
             <FormSection icon={<Clock size={24} />} title="法定運行記録" />
             <p className="mb-5 text-xs text-mist-500">
@@ -1201,7 +1198,7 @@ export default function ReportNewPage() {
           </Card>
         )}
 
-        {workStatus !== "欠勤" && !isShein && (
+        {workStatus !== "欠勤" && (
           <Card>
             <FormSection
               icon={<Clock size={24} />}
@@ -1270,18 +1267,17 @@ export default function ReportNewPage() {
                 suffix="件"
                 onChange={(e) => setDeliveryCount(e.target.value)}
               />
-              {!isShein && (
+              {!isShein && !isCSOSakaTech && (
                 <>
-                  {!isCSOSakaTech && (
-                    <Input
-                      label="不在持ち帰り件数"
-                      type="number"
-                      value={returnedDeliveryCount}
-                      suffix="件"
-                      onChange={(e) => setReturnedDeliveryCount(e.target.value)}
-                      className="!border-mist-200 !bg-mist-50 focus:!border-teal-500 focus:!ring-2 focus:!ring-teal-100"
-                    />
-                  )}
+                  <Input
+                    label="不在持ち帰り件数"
+                    type="number"
+                    value={returnedDeliveryCount}
+                    suffix="件"
+                    onChange={(e) => setReturnedDeliveryCount(e.target.value)}
+                    className="!border-mist-200 !bg-mist-50 focus:!border-teal-500 focus:!ring-2 focus:!ring-teal-100"
+                  />
+
                   <Input
                     label="伝票枚数"
                     type="number"
@@ -1296,21 +1292,19 @@ export default function ReportNewPage() {
           </>
         )}
 
-        {!isShein && (
-          <Card>
-            {/* 備考 */}
-            <div>
-              <label className="block text-sm text-mist-500 mb-1">備考</label>
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={4}
-                className="w-full rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-mist-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-                placeholder="自由記入"
-              />
-            </div>
-          </Card>
-        )}
+        <Card>
+          {/* 備考 */}
+          <div>
+            <label className="block text-sm text-mist-500 mb-1">備考</label>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={4}
+              className="w-full rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-mist-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              placeholder="自由記入"
+            />
+          </div>
+        </Card>
 
         <div className="fixed mx-auto max-w-md bottom-16 left-0 right-0 z-40 border-t border-mist-200 bg-white p-4">
           <div className="mx-auto max-w-md">

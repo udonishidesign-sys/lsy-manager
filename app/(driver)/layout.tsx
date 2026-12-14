@@ -41,8 +41,7 @@ export default function DriverLayout({
   const pathname = usePathname();
 
   const [driverName, setDriverName] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isShein, setIsShein] = useState(false);
+  const [isStaff, setIsStaff] = useState(false);
   const [isCSOsakaTech, setIsCSOsakaTech] = useState(false);
   const [canOpenReport, setCanOpenReport] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
@@ -56,10 +55,10 @@ export default function DriverLayout({
       } = await supabase.auth.getSession();
 
       if (session) {
-        const { data: adminResult, error } = await supabase.rpc("is_admin");
-        setIsAdmin(!error && adminResult === true);
+        const { data: staffResult, error } = await supabase.rpc("is_staff");
+        setIsStaff(!error && staffResult === true);
       } else {
-        setIsAdmin(false);
+        setIsStaff(false);
       }
 
       const id = getDriverSessionId();
@@ -67,7 +66,6 @@ export default function DriverLayout({
       if (!id) {
         setDriverName("");
         setSelectedProjectId(null);
-        setIsShein(false);
         setIsCSOsakaTech(false);
         return;
       }
@@ -113,8 +111,6 @@ export default function DriverLayout({
           .eq("id", projectId)
           .maybeSingle();
 
-        const shein = project?.name === "SHEIN";
-        setIsShein(shein);
         const csosakatech = project?.name === "CS大阪テック";
         setIsCSOsakaTech(csosakatech);
 
@@ -141,10 +137,9 @@ export default function DriverLayout({
         const checkDone = !!checkResult.data;
 
         setCanOpenReport(
-          shein || csosakatech || !requiresCheck || checkDone || reportDone,
+          csosakatech || !requiresCheck || checkDone || reportDone,
         );
       } else {
-        setIsShein(false);
         setIsCSOsakaTech(false);
         setCanOpenReport(false);
       }
@@ -171,7 +166,7 @@ export default function DriverLayout({
           </div>
 
           <div className="flex items-center gap-2">
-            {isAdmin && (
+            {isStaff && (
               <Link
                 href="/dashboard"
                 className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-100"
@@ -188,13 +183,10 @@ export default function DriverLayout({
 
       <nav className="no-print fixed bottom-0 left-0 right-0 bg-white border-t shadow-sm mx-auto max-w-md z-[100]">
         <div
-          className={`grid ${isShein || isCSOsakaTech ? "grid-cols-3" : "grid-cols-4"} h-16`}
+          className={`grid ${isCSOsakaTech ? "grid-cols-3" : "grid-cols-4"} h-16`}
         >
           {menu
-            .filter(
-              (item) =>
-                !((isShein || isCSOsakaTech) && item.href === "/report/check"),
-            )
+            .filter((item) => !(isCSOsakaTech && item.href === "/report/check"))
 
             .map((item) => {
               const Icon = item.icon;

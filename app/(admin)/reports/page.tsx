@@ -158,7 +158,7 @@ async function safeCompressImage(
     return url;
   }
 }
-
+let hasInitializedReports = false;
 export default function ReportsPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -173,6 +173,63 @@ export default function ReportsPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
+  // 一覧の検索条件を復元したかどうか
+  const [filtersRestored, setFiltersRestored] = useState(false);
+
+  // 保存済みの検索条件を復元
+  useEffect(() => {
+    // 初回表示時だけリロードかどうかを判定
+    if (!hasInitializedReports) {
+      hasInitializedReports = true;
+
+      const navigation = performance.getEntriesByType("navigation")[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+
+      if (navigation?.type === "reload") {
+        sessionStorage.removeItem("admin-reports-filters");
+        setFiltersRestored(true);
+        return;
+      }
+    }
+
+    try {
+      const saved = sessionStorage.getItem("admin-reports-filters");
+
+      if (saved) {
+        const filters = JSON.parse(saved);
+
+        setDriverFilter(
+          filters.driverFilter === "" ? "" : Number(filters.driverFilter),
+        );
+        setProjectFilter(
+          filters.projectFilter === "" ? "" : Number(filters.projectFilter),
+        );
+        setFromDate(filters.fromDate ?? "");
+        setToDate(filters.toDate ?? "");
+        setPage(Math.max(1, Number(filters.page) || 1));
+      }
+    } catch (error) {
+      console.error("検索条件の復元に失敗しました", error);
+    } finally {
+      setFiltersRestored(true);
+    }
+  }, []);
+  // 検索条件を保存
+  useEffect(() => {
+    if (!filtersRestored) return;
+
+    sessionStorage.setItem(
+      "admin-reports-filters",
+      JSON.stringify({
+        driverFilter,
+        projectFilter,
+        fromDate,
+        toDate,
+        page,
+      }),
+    );
+  }, [filtersRestored, driverFilter, projectFilter, fromDate, toDate, page]);
 
   // CSV出力
   const [isExporting, setIsExporting] = useState(false);
@@ -207,7 +264,11 @@ export default function ReportsPage() {
             .order("report_date", { ascending: false })
             .order("id", { ascending: false }),
 
-          supabase.from("drivers").select("id, name").order("name"),
+          supabase
+            .from("drivers")
+            .select("id, name")
+            .neq("status", "退職")
+            .order("name"),
 
           supabase
             .from("projects")

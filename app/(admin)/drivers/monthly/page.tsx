@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { formatYen } from "@/lib/drivers";
 import Card from "@/components/ui/Card";
 import PageTitle from "@/components/ui/PageTitle";
 import {
   CalendarDays,
   ClipboardPen,
-  JapaneseYen,
   Package,
   Route,
   UserRound,
@@ -33,7 +31,6 @@ type Report = {
   project_id: number | null;
   report_date: string;
   delivery_count: number | null;
-  unit_price: number | null;
   odometer_start: number | null;
   odometer_end: number | null;
   work_status: string | null;
@@ -46,7 +43,6 @@ type DriverMonthlyTotal = {
   workDays: number;
   absences: number;
   deliveryCount: number;
-  sales: number;
   mileage: number;
 };
 
@@ -77,22 +73,25 @@ export default function DriverMonthlyPage() {
       setLoading(true);
       const { from, to } = getMonthRange(month);
 
-      const [{ data: driversData }, { data: projectsData }, { data: reportsData }] =
-        await Promise.all([
-          supabase
-            .from("drivers")
-            .select("id, name, status, project_id")
-            .order("name", { ascending: true }),
-          supabase.from("projects").select("id, name"),
-          supabase
-            .from("daily_reports")
-            .select(
-              "id, driver_id, project_id, report_date, delivery_count, unit_price, odometer_start, odometer_end, work_status",
-            )
-            .is("deleted_at", null)
-            .gte("report_date", from)
-            .lte("report_date", to),
-        ]);
+      const [
+        { data: driversData },
+        { data: projectsData },
+        { data: reportsData },
+      ] = await Promise.all([
+        supabase
+          .from("drivers")
+          .select("id, name, status, project_id")
+          .order("name", { ascending: true }),
+        supabase.from("projects").select("id, name"),
+        supabase
+          .from("daily_reports")
+          .select(
+            "id, driver_id, project_id, report_date, delivery_count, odometer_start, odometer_end, work_status",
+          )
+          .is("deleted_at", null)
+          .gte("report_date", from)
+          .lte("report_date", to),
+      ]);
 
       setDrivers(driversData ?? []);
       setProjects(projectsData ?? []);
@@ -110,10 +109,13 @@ export default function DriverMonthlyPage() {
       .map((driver) => {
         const driverReports = reports.filter((r) => {
           const driverOk = r.driver_id === driver.id;
-          const projectOk = projectFilter === "" || r.project_id === projectFilter;
+          const projectOk =
+            projectFilter === "" || r.project_id === projectFilter;
           return driverOk && projectOk;
         });
-        const workReports = driverReports.filter((r) => r.work_status !== "欠勤");
+        const workReports = driverReports.filter(
+          (r) => r.work_status !== "欠勤",
+        );
         const reportProjectIds = Array.from(
           new Set(
             driverReports
@@ -125,10 +127,7 @@ export default function DriverMonthlyPage() {
           (sum, r) => sum + (r.delivery_count ?? 0),
           0,
         );
-        const sales = workReports.reduce(
-          (sum, r) => sum + (r.delivery_count ?? 0) * (r.unit_price ?? 0),
-          0,
-        );
+
         const mileage = workReports.reduce((sum, r) => {
           const distance = (r.odometer_end ?? 0) - (r.odometer_start ?? 0);
           return sum + Math.max(distance, 0);
@@ -138,21 +137,22 @@ export default function DriverMonthlyPage() {
           driver,
           projectName:
             projectFilter !== ""
-              ? projectNameById.get(projectFilter) ?? "-"
+              ? (projectNameById.get(projectFilter) ?? "-")
               : reportProjectIds.length > 1
                 ? "複数案件"
-                : projectNameById.get(reportProjectIds[0] ?? driver.project_id ?? 0) ??
-                  "-",
+                : (projectNameById.get(
+                    reportProjectIds[0] ?? driver.project_id ?? 0,
+                  ) ?? "-"),
           reportCount: driverReports.length,
           workDays: workReports.length,
-          absences: driverReports.filter((r) => r.work_status === "欠勤").length,
+          absences: driverReports.filter((r) => r.work_status === "欠勤")
+            .length,
           deliveryCount,
-          sales,
           mileage,
         };
       })
       .filter((total) => total.reportCount > 0)
-      .sort((a, b) => b.sales - a.sales);
+      .sort((a, b) => b.deliveryCount - a.deliveryCount);
   }, [drivers, projectFilter, projects, reports]);
 
   const summary = monthlyTotals.reduce(
@@ -161,7 +161,6 @@ export default function DriverMonthlyPage() {
       workDays: sum.workDays + total.workDays,
       absences: sum.absences + total.absences,
       deliveryCount: sum.deliveryCount + total.deliveryCount,
-      sales: sum.sales + total.sales,
       mileage: sum.mileage + total.mileage,
     }),
     {
@@ -169,7 +168,6 @@ export default function DriverMonthlyPage() {
       workDays: 0,
       absences: 0,
       deliveryCount: 0,
-      sales: 0,
       mileage: 0,
     },
   );
@@ -203,19 +201,14 @@ export default function DriverMonthlyPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Card className="border border-mist-200">
             <p className="text-sm text-slate-500">対象ドライバー</p>
             <p className="text-2xl font-bold text-slate-700">
               {summary.drivers}名
             </p>
           </Card>
-          <Card className="border border-mist-200">
-            <p className="text-sm text-slate-500">月間売上</p>
-            <p className="text-2xl font-bold text-slate-700">
-              {formatYen(summary.sales)}
-            </p>
-          </Card>
+
           <Card className="border border-mist-200">
             <p className="text-sm text-slate-500">配送数</p>
             <p className="text-2xl font-bold text-slate-700">
@@ -259,10 +252,6 @@ export default function DriverMonthlyPage() {
                 <Route size={20} />
                 走行距離
               </p>
-              <p className="font-semibold text-gray-600 w-1/6 flex gap-1">
-                <JapaneseYen size={20} />
-                売上
-              </p>
             </div>
 
             {loading ? (
@@ -287,7 +276,9 @@ export default function DriverMonthlyPage() {
                     {total.driver.name}
                   </p>
                   <p className="text-gray-600 w-full md:w-1/6 flex justify-between border-dotted border-b border-mist-200 md:border-none py-2">
-                    <span className="md:hidden text-sm text-gray-500">案件</span>
+                    <span className="md:hidden text-sm text-gray-500">
+                      案件
+                    </span>
                     {total.projectName}
                   </p>
                   <p className="text-gray-600 w-full md:w-1/8 flex justify-between border-dotted border-b border-mist-200 md:border-none py-2">
@@ -297,7 +288,9 @@ export default function DriverMonthlyPage() {
                     {total.workDays}日 / {total.absences}日
                   </p>
                   <p className="text-gray-600 w-full md:w-1/8 flex justify-between border-dotted border-b border-mist-200 md:border-none py-2">
-                    <span className="md:hidden text-sm text-gray-500">配送数</span>
+                    <span className="md:hidden text-sm text-gray-500">
+                      配送数
+                    </span>
                     {total.deliveryCount.toLocaleString()}個
                   </p>
                   <p className="text-gray-600 w-full md:w-1/8 flex justify-between border-dotted border-b border-mist-200 md:border-none py-2">
@@ -305,10 +298,6 @@ export default function DriverMonthlyPage() {
                       走行距離
                     </span>
                     {total.mileage.toLocaleString()}km
-                  </p>
-                  <p className="text-gray-700 w-full md:w-1/6 text-lg font-semibold flex justify-between py-2">
-                    <span className="md:hidden text-sm text-gray-500">売上</span>
-                    {formatYen(total.sales)}
                   </p>
                 </Link>
               ))

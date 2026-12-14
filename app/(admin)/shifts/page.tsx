@@ -69,7 +69,8 @@ export default function ShiftsPage() {
       const { data: driversData, error: driversError } = await supabase
         .from("drivers")
         .select("id, name")
-        .order("id");
+        .order("id")
+        .neq("status", "退職");
 
       const { data: shiftsData, error: shiftsError } = await supabase
         .from("driver_shifts")

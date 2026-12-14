@@ -349,7 +349,7 @@ export default function DriverDetail() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-slate-800">基本情報</h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <Card className="p-4 md:p-5 border border-slate-200 bg-white">
               <FormSection icon={<UserRound size={20} />} title="個人情報" />
 
@@ -382,7 +382,7 @@ export default function DriverDetail() {
               担当案件が登録されていません。
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {driverProjects.map((item) => {
                 const project = Array.isArray(item.projects)
                   ? item.projects[0]
@@ -395,23 +395,12 @@ export default function DriverDetail() {
                     key={item.project_id}
                     className="rounded-xl border border-slate-200 bg-white p-4 space-y-2"
                   >
-                    <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-                      <Package size={18} className="text-slate-500 shrink-0" />
+                    <div className="flex items-center gap-1">
+                      <Package size={18} className="text-slate-500" />
                       <h3 className="font-bold text-slate-800">
                         {project.name}
                       </h3>
                     </div>
-
-                    <Row
-                      label="単価"
-                      value={formatYen(project.current_unit_price)}
-                    />
-
-                    <Row label="配送エリア" value={project.delivery_area} />
-
-                    <Row label="出発場所" value={project.start_location} />
-
-                    <Row label="帰着場所" value={project.end_location} />
                   </div>
                 );
               })}
@@ -444,19 +433,9 @@ export default function DriverDetail() {
                     <p className="font-bold text-slate-800">
                       {formatDate(report.report_date)}
                     </p>
-
-                    <span
-                      className={`text-xs font-bold px-3 py-1 rounded-full ${
-                        report.work_status === "欠勤"
-                          ? "bg-rose-50 text-rose-700"
-                          : "bg-slate-100 text-slate-700"
-                      }`}
-                    >
-                      {report.work_status ?? "未設定"}
-                    </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-3">
                     <div>
                       <p className="text-xs text-slate-500">配達完了件数</p>
                       <p className="font-bold text-slate-800 mt-1">
@@ -464,31 +443,23 @@ export default function DriverDetail() {
                         {report.delivery_count !== null ? "件" : ""}
                       </p>
                     </div>
-
                     <div>
                       <p className="text-xs text-slate-500">提出状況</p>
                       <p className="font-bold text-slate-800 mt-1">
                         {report.submitted_at ? "提出済み" : "未提出"}
                       </p>
                     </div>
-                  </div>
-
-                  {report.note && (
-                    <p className="text-sm text-slate-600 border-t border-slate-100 pt-3 whitespace-pre-wrap break-words">
-                      {report.note}
-                    </p>
-                  )}
-
-                  <div className="flex justify-end pt-1">
-                    <PageActions
-                      actions={[
-                        {
-                          type: "detail",
-                          href: `/reports/${report.id}`,
-                          label: "日報を見る",
-                        },
-                      ]}
-                    />
+                    <div className="flex justify-end pt-1">
+                      <PageActions
+                        actions={[
+                          {
+                            type: "detail",
+                            href: `/reports/${report.id}`,
+                            label: "日報を見る",
+                          },
+                        ]}
+                      />
+                    </div>{" "}
                   </div>
                 </div>
               ))}
