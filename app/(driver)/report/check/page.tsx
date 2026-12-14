@@ -1022,7 +1022,7 @@ export default function DriverCheckPage() {
                       <img
                         src={preview}
                         alt={`免許証${isFront ? "表面" : "裏面"}`}
-                        className="h-full w-full object-contain"
+                        className="h-full w-full object-cover"
                       />
                     ) : (
                       <span className="flex flex-col items-center gap-1 text-mist-500">

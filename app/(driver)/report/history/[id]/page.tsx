@@ -19,6 +19,7 @@ import {
   FileText,
   CircleX,
   ClipboardCheck,
+  IdCard,
 } from "lucide-react";
 
 type Report = {
@@ -144,8 +145,16 @@ export default function ReportDetailPage() {
   const params = useParams();
   const reportId = Number(params.id);
   const [report, setReport] = useState<Report | null>(null);
+  const [licensePreviews, setLicensePreviews] = useState<{
+    front: string;
+    back: string;
+  }>({
+    front: "",
+    back: "",
+  });
   const [projectName, setProjectName] = useState("");
   const [vehicleCheck, setVehicleCheck] = useState<VehicleCheck | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -174,6 +183,48 @@ export default function ReportDetailPage() {
       }
 
       setReport(data as Report);
+      // 運転免許証画像を取得
+      setLicensePreviews({ front: "", back: "" });
+
+      const { data: licenseData, error: licenseError } = await supabase
+        .from("driver_licenses")
+        .select("front_image_path, back_image_path")
+        .eq("driver_id", data.driver_id)
+        .maybeSingle();
+
+      if (licenseError) {
+        console.error("免許証情報の取得に失敗しました", licenseError);
+      } else if (licenseData) {
+        const frontPath = licenseData.front_image_path || "";
+        const backPath = licenseData.back_image_path || "";
+
+        const previews = {
+          front: "",
+          back: "",
+        };
+
+        if (frontPath) {
+          const { data: frontData } = await supabase.storage
+            .from("driver-licenses")
+            .createSignedUrl(frontPath, 3600);
+
+          if (frontData?.signedUrl) {
+            previews.front = frontData.signedUrl;
+          }
+        }
+
+        if (backPath) {
+          const { data: backData } = await supabase.storage
+            .from("driver-licenses")
+            .createSignedUrl(backPath, 3600);
+
+          if (backData?.signedUrl) {
+            previews.back = backData.signedUrl;
+          }
+        }
+
+        setLicensePreviews(previews);
+      }
 
       // 車両点検は daily_reports ではなく driver_vehicle_checks から取得
       const { data: checkData, error: checkError } = await supabase
@@ -266,6 +317,8 @@ export default function ReportDetailPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
+                {/* 運転免許証 */}
+
                 <div className="rounded-lg bg-teal-50 px-3 py-2 flex justify-between items-baseline">
                   <p className="text-xs text-mist-600">車両点検</p>
                   <p
@@ -312,6 +365,62 @@ export default function ReportDetailPage() {
                 <>
                   <section className="space-y-3">
                     <FormSection
+                      icon={<IdCard size={22} />}
+                      title="運転免許証"
+                    />
+
+                    <div className="grid gap-3 grid-cols-2">
+                      <div>
+                        <p className="mb-2 text-xs font-medium text-mist-600">
+                          表面
+                        </p>
+                        {licensePreviews.front ? (
+                          <a
+                            href={licensePreviews.front}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={licensePreviews.front}
+                              alt="運転免許証 表面"
+                              className="w-full rounded-lg border aspect-square"
+                            />
+                          </a>
+                        ) : (
+                          <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-sm text-gray-500 aspect-square">
+                            画像未登録
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="mb-2 text-xs font-medium text-mist-600">
+                          裏面
+                        </p>
+                        {licensePreviews.back ? (
+                          <a
+                            href={licensePreviews.back}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={licensePreviews.back}
+                              alt="運転免許証 裏面"
+                              className="w-full rounded-lg border aspect-square"
+                            />
+                          </a>
+                        ) : (
+                          <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-sm text-gray-500 aspect-square">
+                            画像未登録
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                  <section className="space-y-3">
+                    <FormSection
                       icon={<ClipboardPen size={22} />}
                       title="アルコールチェック"
                     />
@@ -331,9 +440,6 @@ export default function ReportDetailPage() {
                           alt="アルコールチェック写真"
                           className="w-full max-w-xs rounded-xl border border-mist-200 h-full object-cover aspect-square"
                         />
-                        <span className="mt-1 inline-block text-sm text-teal-700 underline">
-                          写真を拡大して見る
-                        </span>
                       </a>
                     ) : (
                       <p className="text-sm text-mist-500">写真なし</p>

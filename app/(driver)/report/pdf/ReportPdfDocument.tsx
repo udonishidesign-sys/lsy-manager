@@ -20,6 +20,8 @@ type Props = {
   photoEntries: Array<[string, string | null | undefined]>;
   complianceRecords: [string, unknown][];
   requiresVehicleCheck: boolean;
+  licenseFront: string;
+  licenseBack: string;
 };
 
 Font.register({
@@ -231,12 +233,27 @@ const styles = StyleSheet.create({
     color: C.mist700,
   },
   checkResult: {
-    fontSize: 10.5,
+    fontSize: 9,
     fontWeight: 700,
     color: C.mist600,
     textAlign: "center",
   },
 
+  idTable: {
+    width: "100%",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    borderLeftWidth: 0.75,
+    borderTopWidth: 0.75,
+    borderColor: C.mist400,
+  },
+  idPhotoItem: {
+    width: "50%",
+    borderRightWidth: 0.75,
+    borderBottomWidth: 0.75,
+    borderColor: C.mist400,
+    padding: 6,
+  },
   // 車両点検写真：4列
   photoTable: {
     width: "100%",
@@ -290,8 +307,6 @@ const styles = StyleSheet.create({
     left: 30,
     right: 30,
     paddingTop: 9,
-    borderTopWidth: 0.75,
-    borderTopColor: C.mist300,
     fontSize: 7.5,
     color: C.mist500,
   },
@@ -480,6 +495,24 @@ function PhotoBox({ label, url }: { label: string; url?: string | null }) {
     </View>
   );
 }
+function IdBox({ label, url }: { label: string; url?: string | null }) {
+  return (
+    <View style={styles.idPhotoItem} wrap={false}>
+      <View style={styles.photoLabel}>
+        <Text style={styles.photoLabelText}>{label}</Text>
+      </View>
+      <View style={styles.photoArea}>
+        {url ? (
+          <Image src={url} style={styles.photo} />
+        ) : (
+          <View style={styles.photoMissing}>
+            <Text style={styles.photoMissingText}>未入力</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
 
 export default function ReportPdfDocument({
   date,
@@ -491,6 +524,8 @@ export default function ReportPdfDocument({
   photoEntries = [],
   complianceRecords = [],
   requiresVehicleCheck,
+  licenseFront,
+  licenseBack,
 }: Props) {
   return (
     <Document
@@ -635,7 +670,14 @@ export default function ReportPdfDocument({
 
           {!check && <Text>点検記録：未入力</Text>}
 
-          <View style={{ marginTop: 6 }}>
+          <View style={styles.section}>
+            <SectionTitle>運転免許証</SectionTitle>
+            <View style={styles.idTable}>
+              <IdBox label="表面" url={licenseFront} />
+              <IdBox label="裏面" url={licenseBack} />
+            </View>
+          </View>
+          <View style={{ marginTop: 10 }}>
             <SectionTitle>アルコール・体温確認記録</SectionTitle>
             <View style={styles.table}>
               <View style={styles.tableRow}>

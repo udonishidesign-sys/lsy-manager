@@ -6,8 +6,6 @@ import {
   useEffect,
   useState,
 } from "react";
-import type { ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getDriverSessionId } from "@/lib/driver-session";
@@ -156,6 +154,8 @@ export default function ReportPdfPreviewPage() {
   const [driverName, setDriverName] = useState("");
   const [report, setReport] = useState<Row | null>(null);
   const [check, setCheck] = useState<Row | null>(null);
+  const [licenseFront, setLicenseFront] = useState("");
+  const [licenseBack, setLicenseBack] = useState("");
   const [projectName, setProjectName] = useState("");
   const [requiresVehicleCheck, setRequiresVehicleCheck] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -225,6 +225,39 @@ export default function ReportPdfPreviewPage() {
     const reportData = reportResult.data as Row | null;
     setReport(reportData);
     setCheck((checkResult.data as Row | null) ?? null);
+    // 運転免許証画像を取得
+    const { data: licenseData, error: licenseError } = await supabase
+      .from("driver_licenses")
+      .select("front_image_path, back_image_path")
+      .eq("driver_id", driverId)
+      .maybeSingle();
+
+    if (licenseError) {
+      console.error("免許証情報の取得に失敗しました", licenseError);
+    } else {
+      const frontPath = licenseData?.front_image_path || "";
+      const backPath = licenseData?.back_image_path || "";
+
+      if (frontPath) {
+        const { data } = await supabase.storage
+          .from("driver-licenses")
+          .createSignedUrl(frontPath, 3600);
+
+        setLicenseFront(data?.signedUrl || "");
+      } else {
+        setLicenseFront("");
+      }
+
+      if (backPath) {
+        const { data } = await supabase.storage
+          .from("driver-licenses")
+          .createSignedUrl(backPath, 3600);
+
+        setLicenseBack(data?.signedUrl || "");
+      } else {
+        setLicenseBack("");
+      }
+    }
     if (reportData?.project_id) {
       const { data } = await supabase
         .from("projects")
@@ -286,7 +319,20 @@ export default function ReportPdfPreviewPage() {
         import("./ReportPdfDocument"),
       ]);
 
-      // 車両点検写真を圧縮
+      // 運転免許証写真を圧縮
+      const compressedLicenseFront = licenseFront
+        ? await compressImageForPdf(licenseFront).catch((error) => {
+            console.warn("免許証表面の圧縮に失敗", error);
+            return licenseFront;
+          })
+        : "";
+
+      const compressedLicenseBack = licenseBack
+        ? await compressImageForPdf(licenseBack).catch((error) => {
+            console.warn("免許証裏面の圧縮に失敗", error);
+            return licenseBack;
+          })
+        : "";
       const compressedPhotoEntries = await Promise.all(
         photoEntries.map(async ([label, url]) => {
           if (!url) {
@@ -331,6 +377,8 @@ export default function ReportPdfPreviewPage() {
         photoEntries: compressedPhotoEntries,
         complianceRecords,
         requiresVehicleCheck,
+        licenseFront: compressedLicenseFront,
+        licenseBack: compressedLicenseBack,
       });
 
       const blob = await pdf(pdfElement as any).toBlob();
@@ -686,40 +734,69 @@ export default function ReportPdfPreviewPage() {
                 </header>
 
                 <section className="mt-2">
-                  <PreviewSection title="アルコール・体温確認記録" />
-                  <PreviewRow>
-                    <PreviewCell
-                      label="アルコールチェック時刻"
-                      value={time(check?.alcohol_check_time)}
-                    />
-                    <PreviewCell
-                      label="体温"
-                      value={
-                        check?.temperature_check_value == null
-                          ? "未入力"
-                          : `${check.temperature_check_value} ℃`
-                      }
-                    />
-                  </PreviewRow>
-                  <PreviewRow>
-                    <PreviewCell
-                      label="アルコールチェック写真"
-                      value={
-                        check?.alcohol_check_image_url ? (
+                  <PreviewSection title="運転免許証" />
+                  <div className="grid grid-cols-2 border-l border-t border-mist-400">
+                    {[
+                      ["表面", licenseFront],
+                      ["裏面", licenseBack],
+                    ].map(([label, url]) => (
+                      <div
+                        key={label}
+                        className="border-b border-r border-mist-400 p-2"
+                      >
+                        <p className="mb-2 px-2 text-sm font-semibold text-mist-600">
+                          {label}
+                        </p>
+                        {url ? (
                           <img
-                            src={check.alcohol_check_image_url}
-                            alt="アルコールチェック"
+                            src={url}
+                            alt={`運転免許証${label}`}
                             className="h-28 w-full object-contain"
                           />
                         ) : (
                           <div className="flex h-28 items-center justify-center text-xs text-mist-500">
                             未入力
                           </div>
-                        )
-                      }
-                    />
-                  </PreviewRow>
+                        )}
+                      </div>
+                    ))}
+                  </div>
 
+                  <div className="mt-4">
+                    <PreviewSection title="アルコール・体温確認記録" />
+                    <PreviewRow>
+                      <PreviewCell
+                        label="アルコールチェック時刻"
+                        value={time(check?.alcohol_check_time)}
+                      />
+                      <PreviewCell
+                        label="体温"
+                        value={
+                          check?.temperature_check_value == null
+                            ? "未入力"
+                            : `${check.temperature_check_value} ℃`
+                        }
+                      />
+                    </PreviewRow>
+                    <PreviewRow>
+                      <PreviewCell
+                        label="アルコールチェック写真"
+                        value={
+                          check?.alcohol_check_image_url ? (
+                            <img
+                              src={check.alcohol_check_image_url}
+                              alt="アルコールチェック"
+                              className="h-28 w-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex h-28 items-center justify-center text-xs text-mist-500">
+                              未入力
+                            </div>
+                          )
+                        }
+                      />
+                    </PreviewRow>
+                  </div>
                   <div className="mt-4">
                     <PreviewSection title="車両点検項目" />
                     <div className="grid grid-cols-2 border-l border-t border-mist-400 items-center">
@@ -736,7 +813,7 @@ export default function ReportPdfPreviewPage() {
                             <div className="px-2 py-1 text-xs text-mist-700">
                               {label}
                             </div>
-                            <div className="border-l border-mist-400 px-2 py-1 text-center text-sm font-bold text-mist-600 flex justify-center">
+                            <div className="border-l border-mist-400 px-2 py-1 text-center text-[12px] font-bold text-mist-600 flex justify-center">
                               {result}
                             </div>
                           </div>
@@ -773,7 +850,7 @@ export default function ReportPdfPreviewPage() {
                   </div>
                 </section>
 
-                <footer className="absolute bottom-8 left-10 right-10 border-t border-mist-300 pt-3 text-[10px] text-mist-500">
+                <footer className="absolute bottom-8 left-10 right-10 pt-3 text-[10px] text-mist-500">
                   本帳票はアプリに保存された記録を出力したものです。
                 </footer>
               </article>
