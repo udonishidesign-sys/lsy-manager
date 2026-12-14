@@ -595,7 +595,44 @@ export default function ReportsPage() {
               ),
             }
           : null;
+        // 運転免許証の写真を取得
+        const { data: licenseData, error: licenseError } = await supabase
+          .from("driver_licenses")
+          .select("front_image_path, back_image_path")
+          .eq("driver_id", report.driver_id)
+          .maybeSingle();
 
+        if (licenseError) throw licenseError;
+
+        let licenseFront = "";
+        let licenseBack = "";
+
+        if (licenseData?.front_image_path) {
+          const { data, error } = await supabase.storage
+            .from("driver-licenses")
+            .createSignedUrl(licenseData.front_image_path, 3600);
+
+          if (error) throw error;
+
+          licenseFront = data?.signedUrl ?? "";
+        }
+
+        if (licenseData?.back_image_path) {
+          const { data, error } = await supabase.storage
+            .from("driver-licenses")
+            .createSignedUrl(licenseData.back_image_path, 3600);
+
+          if (error) throw error;
+
+          licenseBack = data?.signedUrl ?? "";
+        }
+
+        // PDF用に圧縮
+        const compressedLicenseFront =
+          (await safeCompressImage("免許証表面", licenseFront)) || "";
+
+        const compressedLicenseBack =
+          (await safeCompressImage("免許証裏面", licenseBack)) || "";
         const complianceRecords: [string, unknown][] = [
           ["主な経過地点", report.main_transit_points],
           ["休憩の地点", report.break_sleep_records],
@@ -614,8 +651,8 @@ export default function ReportsPage() {
           photoEntries,
           complianceRecords,
           requiresVehicleCheck,
-          licenseFront: "",
-          licenseBack: "",
+          licenseFront: compressedLicenseFront,
+          licenseBack: compressedLicenseBack,
         });
 
         const sourceBlob = await pdf(pdfElement as any).toBlob();
