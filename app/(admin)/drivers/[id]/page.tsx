@@ -16,9 +16,7 @@ import {
   FileText,
   UserRound,
   Pen,
-  CalendarDays,
   Package,
-  MapPin,
 } from "lucide-react";
 
 type DriverFile = {

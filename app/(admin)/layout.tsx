@@ -76,6 +76,7 @@ export default function AdminLayout({
       return [
         "/dashboard",
         "/drivers",
+        "/projects",
         "/reports",
         "/drivers/monthly",
       ].includes(item.href);
@@ -173,7 +174,12 @@ export default function AdminLayout({
 
         {/* SP下部ナビ */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t shadow">
-          <div className="grid grid-cols-6 h-16">
+          <div
+            className="grid h-16"
+            style={{
+              gridTemplateColumns: `repeat(${visibleMenu.length}, minmax(0, 1fr))`,
+            }}
+          >
             {visibleMenu.map((item) => {
               const active = isActive(item.href);
 
