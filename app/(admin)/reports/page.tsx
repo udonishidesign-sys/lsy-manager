@@ -614,6 +614,8 @@ export default function ReportsPage() {
           photoEntries,
           complianceRecords,
           requiresVehicleCheck,
+          licenseFront: "",
+          licenseBack: "",
         });
 
         const sourceBlob = await pdf(pdfElement as any).toBlob();

@@ -744,7 +744,7 @@ export default function ReportPdfPreviewPage() {
                         key={label}
                         className="border-b border-r border-mist-400 p-2"
                       >
-                        <p className="mb-2 px-2 text-sm font-semibold text-mist-600">
+                        <p className="mb-2 px-2 text-xs font-semibold text-mist-600">
                           {label}
                         </p>
                         {url ? (
