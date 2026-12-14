@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
+export type AdminRole = "admin" | "editor";
+
 export default function AdminGuard({
   children,
 }: {
@@ -11,12 +13,12 @@ export default function AdminGuard({
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [role, setRole] = useState<AdminRole | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
-    const checkAdmin = async () => {
+    const checkRole = async () => {
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -24,35 +26,38 @@ export default function AdminGuard({
       if (!mounted) return;
 
       if (!session) {
+        setRole(null);
         router.replace("/admin-login");
         return;
       }
 
-      const { data, error } = await supabase.rpc("is_admin");
+      const { data, error } = await supabase.rpc("get_admin_role");
 
       if (!mounted) return;
 
       if (error) {
-        console.error("管理者権限の確認エラー:", error);
+        console.error("権限の確認エラー:", error);
+        setRole(null);
         setLoading(false);
         return;
       }
 
-      if (!data) {
+      if (data !== "admin" && data !== "editor") {
+        setRole(null);
         router.replace("/report");
         return;
       }
 
-      setIsAdmin(true);
+      setRole(data);
       setLoading(false);
     };
 
-    checkAdmin();
+    checkRole();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      checkAdmin();
+      checkRole();
     });
 
     return () => {
@@ -62,12 +67,10 @@ export default function AdminGuard({
   }, [router]);
 
   if (loading) {
-    return (
-      <div className="p-4 text-sm text-gray-400">管理者権限を確認中...</div>
-    );
+    return <div className="p-4 text-sm text-gray-400">権限を確認中...</div>;
   }
 
-  if (!isAdmin) return null;
+  if (!role) return null;
 
   return <>{children}</>;
 }

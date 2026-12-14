@@ -78,6 +78,9 @@ export default function EditDriver() {
   const [loading, setLoading] = useState(false);
   const [fileType, setFileType] = useState("license");
   const [files, setFiles] = useState<DriverFile[]>([]);
+  const [accessRole, setAccessRole] = useState<"admin" | "editor" | "none">(
+    "none",
+  );
 
   useEffect(() => {
     const fetchDriver = async () => {
@@ -92,6 +95,17 @@ export default function EditDriver() {
         setLoaded(true);
         return;
       }
+      const { data: adminUser, error: adminUserError } = await supabase
+        .from("admin_users")
+        .select("role")
+        .eq("user_id", data.auth_user_id)
+        .maybeSingle();
+
+      if (adminUserError) {
+        console.error("権限取得エラー:", adminUserError);
+      }
+
+      setAccessRole((adminUser?.role ?? "none") as "admin" | "editor" | "none");
 
       const { data: projectsData, error: projectsError } = await supabase
         .from("projects")
@@ -231,6 +245,17 @@ export default function EditDriver() {
       if (driverError) {
         throw driverError;
       }
+      // -----------------------------
+      // 管理画面のアクセス権限を保存
+      // -----------------------------
+      const { error: roleError } = await supabase.rpc("set_driver_admin_role", {
+        p_driver_id: id,
+        p_role: accessRole,
+      });
+
+      if (roleError) {
+        throw roleError;
+      }
 
       // -----------------------------
       // 既存の案件紐付けを削除
@@ -323,6 +348,36 @@ export default function EditDriver() {
                   value={driver.birth_date || ""}
                   onChange={(e) => update("birth_date", e.target.value)}
                 />
+              </Card>
+              <Card className="border border-mist-200">
+                <FormSection
+                  icon={<UserRound size={24} />}
+                  title="管理画面のアクセス権限"
+                />
+
+                <div className="space-y-2">
+                  <label className="block text-sm text-slate-500">
+                    アクセス権限
+                  </label>
+
+                  <select
+                    value={accessRole}
+                    onChange={(e) =>
+                      setAccessRole(
+                        e.target.value as "admin" | "editor" | "none",
+                      )
+                    }
+                    className="border border-teal-500 rounded-lg px-4 h-12 w-full text-slate-700 bg-white"
+                  >
+                    <option value="none">権限なし（ドライバーのみ）</option>
+                    <option value="editor">閲覧スタッフ</option>
+                    <option value="admin">管理者</option>
+                  </select>
+
+                  <p className="text-xs text-gray-400">
+                    閲覧スタッフは管理画面の閲覧のみ、管理者はすべての操作ができます。
+                  </p>
+                </div>
               </Card>
 
               {/* ステータス */}

@@ -45,24 +45,19 @@ export default function AdminDashboard() {
       <div className="max-w-7xl mx-auto space-y-4">
         <PageTitle>管理者ダッシュボード</PageTitle>
 
-        <Card className="space-y-4 md:p-5 px-3 bg-white/50">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-slate-700">
-            <Card className="border border-mist-200">
-              <KpiCard
-                label="総配送数"
-                value={totalDelivery.toLocaleString()}
-              />
-            </Card>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-slate-700">
+          <Card className="border border-mist-200">
+            <KpiCard label="総配送数" value={totalDelivery.toLocaleString()} />
+          </Card>
 
-            <Card className="border border-mist-200">
-              <KpiCard label="稼働ドライバー数" value={driversCount} />
-            </Card>
+          <Card className="border border-mist-200">
+            <KpiCard label="稼働ドライバー数" value={driversCount} />
+          </Card>
 
-            <Card className="border border-mist-200">
-              <KpiCard label="日報件数" value={`${reports.length}件`} />
-            </Card>
-          </div>
-        </Card>
+          <Card className="border border-mist-200">
+            <KpiCard label="日報件数" value={`${reports.length}件`} />
+          </Card>
+        </div>
       </div>
     </main>
   );

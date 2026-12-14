@@ -87,10 +87,6 @@ function formatDate(value: string | null | undefined) {
   return `${year}/${month}/${day}`;
 }
 
-function formatYen(value: number | null | undefined) {
-  return `¥${Number(value ?? 0).toLocaleString("ja-JP")}`;
-}
-
 export default function DriverDetail() {
   const params = useParams();
   const id = Number(params.id);
@@ -101,6 +97,7 @@ export default function DriverDetail() {
   const [driverProjects, setDriverProjects] = useState<DriverProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [role, setRole] = useState<"admin" | "editor" | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -188,6 +185,20 @@ export default function DriverDetail() {
 
     fetchData();
   }, [id]);
+  useEffect(() => {
+    const fetchRole = async () => {
+      const { data, error } = await supabase.rpc("get_admin_role");
+
+      if (error) {
+        console.error("権限取得エラー:", error);
+        return;
+      }
+
+      setRole(data);
+    };
+
+    fetchRole();
+  }, []);
 
   const deleteFile = async (fileId: number) => {
     if (!confirm("この書類を削除しますか？")) return;
@@ -292,16 +303,18 @@ export default function DriverDetail() {
                 </h1>
               </div>
 
-              <PageActions
-                actions={[
-                  {
-                    type: "edit",
-                    href: `/drivers/${id}/edit`,
-                    label: "編集する",
-                    icon: <Pen size={18} />,
-                  },
-                ]}
-              />
+              {role === "admin" && (
+                <PageActions
+                  actions={[
+                    {
+                      type: "edit",
+                      href: `/drivers/${id}/edit`,
+                      label: "編集する",
+                      icon: <Pen size={18} />,
+                    },
+                  ]}
+                />
+              )}
             </div>
           </Card>
         </div>
@@ -408,71 +421,6 @@ export default function DriverDetail() {
           )}
         </Card>
 
-        {/* 日報履歴 */}
-        <Card className="p-4 md:p-5 border border-slate-200 bg-white space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <FormSection icon={<CalendarDays size={20} />} title="日報履歴" />
-
-            <span className="text-sm text-slate-500 shrink-0">
-              {reports.length} 件
-            </span>
-          </div>
-
-          {reports.length === 0 ? (
-            <div className="rounded-lg bg-slate-50 border border-slate-100 p-5 text-center text-sm text-slate-500">
-              日報はまだ登録されていません。
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {reports.slice(0, 20).map((report) => (
-                <div
-                  key={report.id}
-                  className="rounded-xl border border-slate-200 p-4 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <p className="font-bold text-slate-800">
-                      {formatDate(report.report_date)}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <p className="text-xs text-slate-500">配達完了件数</p>
-                      <p className="font-bold text-slate-800 mt-1">
-                        {report.delivery_count ?? "—"}
-                        {report.delivery_count !== null ? "件" : ""}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500">提出状況</p>
-                      <p className="font-bold text-slate-800 mt-1">
-                        {report.submitted_at ? "提出済み" : "未提出"}
-                      </p>
-                    </div>
-                    <div className="flex justify-end pt-1">
-                      <PageActions
-                        actions={[
-                          {
-                            type: "detail",
-                            href: `/reports/${report.id}`,
-                            label: "日報を見る",
-                          },
-                        ]}
-                      />
-                    </div>{" "}
-                  </div>
-                </div>
-              ))}
-
-              {reports.length > 20 && (
-                <p className="text-center text-xs text-slate-500 pt-1">
-                  最新20件を表示しています。
-                </p>
-              )}
-            </div>
-          )}
-        </Card>
-
         {/* 登録済み書類 */}
         <Card className="p-4 md:p-5 border border-slate-200 bg-white space-y-4">
           <FormSection icon={<FileText size={20} />} title="登録済み書類" />
@@ -508,13 +456,15 @@ export default function DriverDetail() {
                       <Eye size={18} />
                     </a>
 
-                    <button
-                      type="button"
-                      onClick={() => deleteFile(file.id)}
-                      className="text-xs font-medium text-red-600 border border-red-200 rounded-lg px-3 py-2 hover:bg-red-50"
-                    >
-                      削除
-                    </button>
+                    {role === "admin" && (
+                      <button
+                        type="button"
+                        onClick={() => deleteFile(file.id)}
+                        className="..."
+                      >
+                        削除
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
