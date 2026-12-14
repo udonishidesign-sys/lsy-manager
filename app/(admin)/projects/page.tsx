@@ -18,7 +18,22 @@ type Project = {
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState<"admin" | "editor" | null>(null);
 
+  useEffect(() => {
+    const fetchRole = async () => {
+      const { data, error } = await supabase.rpc("get_admin_role");
+
+      if (error) {
+        console.error("権限取得エラー:", error);
+        return;
+      }
+
+      setRole(data as "admin" | "editor" | null);
+    };
+
+    fetchRole();
+  }, []);
   const deleteProject = async (id: number) => {
     const ok = confirm("この案件を削除しますか？");
     if (!ok) return;
@@ -55,16 +70,18 @@ export default function ProjectsPage() {
       <div className="max-w-7xl mx-auto space-y-4">
         <div className="flex items-center justify-between">
           <PageTitle>案件管理</PageTitle>
-          <PageActions
-            actions={[
-              {
-                type: "create",
-                href: "/projects/new",
-                label: "案件を追加する",
-                icon: <Plus size={18} />,
-              },
-            ]}
-          />
+          {role === "admin" && (
+            <PageActions
+              actions={[
+                {
+                  type: "create",
+                  href: "/projects/new",
+                  label: "案件を追加する",
+                  icon: <Plus size={18} />,
+                },
+              ]}
+            />
+          )}
         </div>
 
         {loading ? (
@@ -78,21 +95,25 @@ export default function ProjectsPage() {
                 <p className="font-semibold text-slate-900">{project.name}</p>
 
                 <div className="flex justify-between gap-2">
-                  <PageActions
-                    actions={[
-                      {
-                        type: "edit",
-                        href: `/projects/${project.id}`,
-                        label: "編集する",
-                        icon: <Pen size={18} />,
-                      },
-                    ]}
-                  />
-                  <Button
-                    variant="delete"
-                    iconOnly
-                    onClick={() => deleteProject(project.id)}
-                  />
+                  {role === "admin" && (
+                    <>
+                      <PageActions
+                        actions={[
+                          {
+                            type: "create",
+                            href: "/projects/new",
+                            label: "案件を追加する",
+                            icon: <Plus size={18} />,
+                          },
+                        ]}
+                      />
+                      <Button
+                        variant="delete"
+                        iconOnly
+                        onClick={() => deleteProject(project.id)}
+                      />
+                    </>
+                  )}
                 </div>
               </Card>
             ))}
