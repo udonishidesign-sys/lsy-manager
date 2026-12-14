@@ -22,6 +22,7 @@ type DriverProject = {
 
 type DriverWithProjects = Driver & {
   projectIds: number[];
+  accessRole: "admin" | "editor" | "none";
 };
 
 type StatusFilter = "すべて" | "稼働中" | "休職中" | "退職";
@@ -33,6 +34,7 @@ export default function Home() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("稼働中");
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [role, setRole] = useState<"admin" | "editor" | null>(null);
 
   useEffect(() => {
     const fetchDrivers = async () => {
@@ -46,6 +48,7 @@ export default function Home() {
           { data: driversData, error: driversError },
           { data: projectsData, error: projectsError },
           { data: driverProjectsData, error: driverProjectsError },
+          { data: adminUsersData, error: adminUsersError },
         ] = await Promise.all([
           supabase.from("drivers").select("*").order("id", { ascending: true }),
 
@@ -55,26 +58,41 @@ export default function Home() {
             .order("id", { ascending: true }),
 
           supabase.from("driver_projects").select("driver_id, project_id"),
+
+          supabase.from("admin_users").select("user_id, role"),
         ]);
 
         if (driversError) throw driversError;
         if (projectsError) throw projectsError;
         if (driverProjectsError) throw driverProjectsError;
+        if (adminUsersError) throw adminUsersError;
 
         const projectLinks = (driverProjectsData ?? []) as DriverProject[];
 
+        const adminUsers = adminUsersData ?? [];
+
         const driversWithProjects: DriverWithProjects[] = (
           driversData ?? []
-        ).map((driver) => ({
-          ...(driver as Driver),
-          projectIds: [
-            ...new Set(
-              projectLinks
-                .filter((link) => link.driver_id === driver.id)
-                .map((link) => link.project_id),
-            ),
-          ],
-        }));
+        ).map((driver) => {
+          const adminUser = adminUsers.find(
+            (user) => user.user_id === driver.auth_user_id,
+          );
+
+          return {
+            ...(driver as Driver),
+            projectIds: [
+              ...new Set(
+                projectLinks
+                  .filter((link) => link.driver_id === driver.id)
+                  .map((link) => link.project_id),
+              ),
+            ],
+            accessRole: (adminUser?.role ?? "none") as
+              | "admin"
+              | "editor"
+              | "none",
+          };
+        });
 
         setDrivers(driversWithProjects);
         setProjects((projectsData ?? []) as Project[]);
@@ -90,7 +108,41 @@ export default function Home() {
 
     fetchDrivers();
   }, []);
+  useEffect(() => {
+    const fetchRole = async () => {
+      const { data, error } = await supabase.rpc("get_admin_role");
 
+      if (error) {
+        console.error("権限取得エラー:", error);
+        return;
+      }
+
+      setRole(data);
+    };
+
+    fetchRole();
+  }, []);
+  const handleRoleChange = async (
+    driverId: number,
+    newRole: "admin" | "editor" | "none",
+  ) => {
+    const { error } = await supabase.rpc("set_driver_admin_role", {
+      p_driver_id: driverId,
+      p_role: newRole,
+    });
+
+    if (error) {
+      console.error("権限変更エラー:", error);
+      alert("権限の変更に失敗しました。");
+      return;
+    }
+
+    setDrivers((current) =>
+      current.map((driver) =>
+        driver.id === driverId ? { ...driver, accessRole: newRole } : driver,
+      ),
+    );
+  };
   const filteredDrivers = useMemo(() => {
     return drivers.filter((driver) => {
       const matchesSearch = driver.name
@@ -122,16 +174,18 @@ export default function Home() {
         <div className="flex items-center justify-between gap-3">
           <PageTitle>ドライバー一覧</PageTitle>
 
-          <PageActions
-            actions={[
-              {
-                type: "create",
-                href: "/drivers/new",
-                icon: <Plus size={18} />,
-                label: "ドライバーを追加",
-              },
-            ]}
-          />
+          {role === "admin" && (
+            <PageActions
+              actions={[
+                {
+                  type: "create",
+                  href: "/drivers/new",
+                  icon: <Plus size={18} />,
+                  label: "ドライバーを追加",
+                },
+              ]}
+            />
+          )}
         </div>
 
         {/* 人数集計 */}

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import AdminGuard from "@/components/AdminGuard";
 import {
   LayoutDashboard,
@@ -18,6 +20,22 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [role, setRole] = useState<"admin" | "editor" | null>(null);
+
+  useEffect(() => {
+    const fetchRole = async () => {
+      const { data, error } = await supabase.rpc("get_admin_role");
+
+      if (error) {
+        console.error("権限取得エラー:", error);
+        return;
+      }
+
+      setRole(data);
+    };
+
+    fetchRole();
+  }, []);
 
   const menu = [
     {
@@ -51,6 +69,20 @@ export default function AdminLayout({
       icon: CalendarDays,
     },
   ];
+  const visibleMenu = menu.filter((item) => {
+    if (role === "admin") return true;
+
+    if (role === "editor") {
+      return [
+        "/dashboard",
+        "/drivers",
+        "/reports",
+        "/drivers/monthly",
+      ].includes(item.href);
+    }
+
+    return false;
+  });
 
   const isActive = (href: string) => {
     if (href === "/drivers") {
@@ -88,7 +120,7 @@ export default function AdminLayout({
             </div>
 
             <nav className="p-3 space-y-1">
-              {menu.map((item) => {
+              {visibleMenu.map((item) => {
                 const active = isActive(item.href);
 
                 const Icon = item.icon;
@@ -142,7 +174,7 @@ export default function AdminLayout({
         {/* SP下部ナビ */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t shadow">
           <div className="grid grid-cols-6 h-16">
-            {menu.map((item) => {
+            {visibleMenu.map((item) => {
               const active = isActive(item.href);
 
               const Icon = item.icon;
