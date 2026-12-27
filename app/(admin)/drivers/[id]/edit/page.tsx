@@ -49,7 +49,11 @@ type Project = {
   id: number;
   name: string;
 };
-
+type DeliveryArea = {
+  id: number;
+  project_id: number;
+  name: string;
+};
 function Field({
   label,
   children,
@@ -73,6 +77,10 @@ export default function EditDriver() {
   const [birthDate, setBirthDate] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectIds, setSelectedProjectIds] = useState<number[]>([]);
+  const [deliveryAreas, setDeliveryAreas] = useState<DeliveryArea[]>([]);
+  const [selectedDeliveryAreaIds, setSelectedDeliveryAreaIds] = useState<
+    Record<number, number>
+  >({});
   const [loaded, setLoaded] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -111,6 +119,15 @@ export default function EditDriver() {
         .from("projects")
         .select("id, name")
         .order("name");
+      const { data: deliveryAreasData, error: deliveryAreasError } =
+        await supabase
+          .from("project_delivery_areas")
+          .select("id, project_id, name")
+          .order("name");
+
+      if (deliveryAreasError) {
+        console.error(deliveryAreasError);
+      }
 
       if (projectsError) {
         console.error(projectsError);
@@ -119,7 +136,7 @@ export default function EditDriver() {
       const { data: driverProjectsData, error: driverProjectsError } =
         await supabase
           .from("driver_projects")
-          .select("project_id")
+          .select("project_id, delivery_area_id")
           .eq("driver_id", id);
 
       if (driverProjectsError) {
@@ -134,10 +151,21 @@ export default function EditDriver() {
       setDriver(data);
       setLoaded(true);
       setProjects(projectsData ?? []);
+      setDeliveryAreas(deliveryAreasData ?? []);
       setFiles(filesData ?? []);
 
       setSelectedProjectIds(
         (driverProjectsData ?? []).map((item) => Number(item.project_id)),
+      );
+      setSelectedDeliveryAreaIds(
+        Object.fromEntries(
+          (driverProjectsData ?? [])
+            .filter((item) => item.delivery_area_id !== null)
+            .map((item) => [
+              Number(item.project_id),
+              Number(item.delivery_area_id),
+            ]),
+        ),
       );
     };
 
@@ -276,6 +304,7 @@ export default function EditDriver() {
         const rows = selectedProjectIds.map((projectId) => ({
           driver_id: id,
           project_id: projectId,
+          delivery_area_id: selectedDeliveryAreaIds[projectId] ?? null,
         }));
 
         const { error: insertError } = await supabase
@@ -456,32 +485,84 @@ export default function EditDriver() {
                       </p>
                     ) : (
                       projects.map((project) => (
-                        <label
+                        <div
                           key={project.id}
-                          className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 cursor-pointer hover:bg-teal-50"
+                          className="rounded-lg border border-slate-200 bg-white px-4 py-3 hover:bg-teal-50"
                         >
-                          <input
-                            type="checkbox"
-                            checked={selectedProjectIds.includes(project.id)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedProjectIds((prev) => [
-                                  ...prev,
-                                  project.id,
-                                ]);
-                              } else {
-                                setSelectedProjectIds((prev) =>
-                                  prev.filter((id) => id !== project.id),
-                                );
-                              }
-                            }}
-                            className="w-5 h-5 accent-teal-500"
-                          />
+                          <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={selectedProjectIds.includes(project.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedProjectIds((prev) => [
+                                    ...prev,
+                                    project.id,
+                                  ]);
+                                } else {
+                                  setSelectedProjectIds((prev) =>
+                                    prev.filter((id) => id !== project.id),
+                                  );
+                                }
+                              }}
+                              className="w-5 h-5 accent-teal-500"
+                            />
 
-                          <span className="text-slate-700 font-medium">
-                            {project.name}
-                          </span>
-                        </label>
+                            <span className="text-slate-700 font-medium">
+                              {project.name}
+                            </span>
+                          </label>
+
+                          {selectedProjectIds.includes(project.id) && (
+                            <div className="ml-8 mt-3">
+                              <label className="block text-sm text-slate-500 mb-1">
+                                担当配送エリア
+                              </label>
+
+                              {deliveryAreas.filter(
+                                (area) => area.project_id === project.id,
+                              ).length > 0 ? (
+                                <select
+                                  value={
+                                    selectedDeliveryAreaIds[project.id] ?? ""
+                                  }
+                                  onChange={(e) =>
+                                    setSelectedDeliveryAreaIds((prev) => {
+                                      const next = { ...prev };
+
+                                      if (e.target.value === "") {
+                                        delete next[project.id];
+                                      } else {
+                                        next[project.id] = Number(
+                                          e.target.value,
+                                        );
+                                      }
+
+                                      return next;
+                                    })
+                                  }
+                                  className="border border-slate-300 rounded-lg px-4 h-12 w-full text-slate-700 bg-white"
+                                >
+                                  <option value="">配送エリアを選択</option>
+
+                                  {deliveryAreas
+                                    .filter(
+                                      (area) => area.project_id === project.id,
+                                    )
+                                    .map((area) => (
+                                      <option key={area.id} value={area.id}>
+                                        {area.name}
+                                      </option>
+                                    ))}
+                                </select>
+                              ) : (
+                                <p className="text-sm text-slate-400">
+                                  この案件の配送エリアは登録されていません
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       ))
                     )}
                   </div>
