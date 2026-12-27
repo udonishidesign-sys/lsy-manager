@@ -179,9 +179,15 @@ export default function ReportNewPage() {
 
       const { data: driverProjects, error: assignmentError } = await supabase
         .from("driver_projects")
-        .select("project_id")
+        .select("project_id, delivery_area_id")
         .eq("driver_id", driverId);
+      const { data: deliveryAreas, error: deliveryAreasError } = await supabase
+        .from("project_delivery_areas")
+        .select("id, name, start_location, end_location");
 
+      if (deliveryAreasError) {
+        console.error("配送エリア取得エラー:", deliveryAreasError);
+      }
       if (assignmentError) {
         setProjectError(
           `担当案件の確認に失敗しました：${assignmentError.message}`,
@@ -228,13 +234,28 @@ export default function ReportNewPage() {
         return;
       }
 
+      // このドライバーの対象案件に設定された配送エリアを取得
+      const assignedProject = (driverProjects ?? []).find(
+        (item) => Number(item.project_id) === targetProjectId,
+      );
+
+      const assignedDeliveryArea = (deliveryAreas ?? []).find(
+        (area) => Number(area.id) === Number(assignedProject?.delivery_area_id),
+      );
+
       setPlateNumber(driver?.plate_number ?? "");
       setProjectId(project.id);
       setProjectName(project.name);
       setRequiresVehicleCheck(Boolean(project.requires_vehicle_check));
-      setDeliveryArea(project.delivery_area ?? "");
-      setStartLocation(project.start_location ?? "");
-      setEndLocation(project.end_location ?? "");
+      setDeliveryArea(
+        assignedDeliveryArea?.name ?? project.delivery_area ?? "",
+      );
+      setStartLocation(
+        assignedDeliveryArea?.start_location ?? project.start_location ?? "",
+      );
+      setEndLocation(
+        assignedDeliveryArea?.end_location ?? project.end_location ?? "",
+      );
       setProjectReady(true);
     };
 
